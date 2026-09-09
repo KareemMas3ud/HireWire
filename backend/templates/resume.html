@@ -1,0 +1,206 @@
+{% extends "layout.html" %}
+
+{% block title %}Master Resume • HireWire{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-5xl mx-auto">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-white">Master Resume & Profile</h1>
+      <p class="text-sm text-slate-400 mt-1">This resume is analyzed by Gemini AI to compute match scores and draft tailored cover letters.</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="text-xs px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-slate-300">
+        Last updated: {{ resume.updated_at|format_date if resume else 'Never' }}
+      </span>
+    </div>
+  </div>
+
+  <!-- Main Grid -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Left: Skills Extracted Overview (4 cols) -->
+    <div class="lg:col-span-4 space-y-6">
+      
+      <div class="glass-card p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+            <span>✨</span>
+            <span>Indexed Skills ({{ skills|length }})</span>
+          </h2>
+          <span class="text-[10px] text-indigo-400 bg-indigo-950/60 px-2 py-0.5 rounded border border-indigo-500/30 font-semibold">Active</span>
+        </div>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          These technical competencies are matched against scraped LinkedIn jobs during evaluation.
+        </p>
+        <div class="flex flex-wrap gap-1.5 max-h-80 overflow-y-auto pt-1">
+          {% for skill in skills %}
+            <span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800/80 text-slate-200 border border-slate-700/80 hover:border-indigo-500/40 transition">
+              {{ skill }}
+            </span>
+          {% else %}
+            <span class="text-xs text-slate-500 italic">No skills extracted yet. Upload or save your resume to index skills.</span>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="glass-card p-5 space-y-3 bg-indigo-950/20 border-indigo-500/20">
+        <h3 class="text-xs font-bold text-indigo-300 uppercase tracking-wider">💡 Pro-Tip for Best Scores</h3>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          Keep your master resume comprehensive! Include full lists of tools, languages, frameworks, and quantifiable metrics. The LLM will automatically select the most relevant points for each specific job.
+        </p>
+      </div>
+
+    </div>
+
+    <!-- Right: File Upload Dropzone + Resume Editor Form (8 cols) -->
+    <div class="lg:col-span-8 space-y-6">
+
+      <!-- PDF / Text Dropzone Card -->
+      <div class="glass-card p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <span>📄</span>
+              <span>Fast Import: Upload Document</span>
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Upload your PDF or plain text resume to automatically parse content and skills.</p>
+          </div>
+          <span class="text-[11px] font-mono text-slate-400 bg-slate-900 px-2.5 py-1 rounded border border-slate-800">.PDF, .TXT, .MD</span>
+        </div>
+
+        <form id="dropzone-form" action="/resume/upload" method="POST" enctype="multipart/form-data">
+          <input type="file" id="resume-file-input" name="file" accept=".pdf,.txt,.md" class="hidden" onchange="handleFileSelected(this.files)" />
+          
+          <div 
+            id="dropzone-area" 
+            onclick="document.getElementById('resume-file-input').click()"
+            class="border border-dashed border-slate-700/80 hover:border-indigo-500/60 bg-slate-950/40 hover:bg-slate-900/40 rounded-xl p-6 text-center cursor-pointer transition flex flex-col items-center justify-center gap-2 group"
+          >
+            <div id="dropzone-icon" class="w-10 h-10 rounded-xl bg-slate-800/80 border border-slate-700/80 flex items-center justify-center text-lg text-slate-300 group-hover:text-indigo-400 group-hover:border-indigo-500/40 transition">
+              ⬆️
+            </div>
+            <div class="space-y-0.5">
+              <p id="dropzone-label" class="text-xs font-semibold text-slate-200 group-hover:text-indigo-300 transition">
+                Click to browse or drag & drop your resume file
+              </p>
+              <p id="dropzone-sub" class="text-[11px] text-slate-500">
+                Supports standard PDF and plain text formats up to 10MB
+              </p>
+            </div>
+          </div>
+        </form>
+      </div>
+      
+      <!-- Textarea Editor Card -->
+      <div class="glass-card p-6 space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+          <div>
+            <h2 class="text-sm font-bold text-white">Resume Text Editor</h2>
+            <p class="text-xs text-slate-400">Review or fine-tune your raw resume text below.</p>
+          </div>
+        </div>
+
+        <form action="/resume" method="POST" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">Profile Title</label>
+            <input 
+              type="text" 
+              name="title" 
+              value="{{ resume.title if resume else 'Master Resume' }}" 
+              class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition"
+              required 
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">Resume Content</label>
+            <textarea 
+              name="raw_content" 
+              id="raw_content_textarea"
+              rows="16" 
+              class="w-full bg-slate-950/80 border border-slate-800 rounded-xl p-4 text-xs font-mono text-slate-200 leading-relaxed focus:outline-none focus:border-indigo-500 transition select-text"
+              placeholder="Paste your complete resume here..."
+              required
+            >{{ resume.raw_content if resume else '' }}</textarea>
+          </div>
+
+          <div class="flex items-center justify-between pt-2">
+            <span class="text-[11px] text-slate-500">Skills will automatically be re-indexed upon saving.</span>
+            <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/30 transition flex items-center gap-2">
+              <span>💾</span>
+              <span>Save & Update Profile</span>
+            </button>
+          </div>
+        </form>
+
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+  const dropArea = document.getElementById('dropzone-area');
+  const dropLabel = document.getElementById('dropzone-label');
+  const dropSub = document.getElementById('dropzone-sub');
+  const dropIcon = document.getElementById('dropzone-icon');
+
+  ['dragenter', 'dragover'].forEach(eventName => {
+    dropArea.addEventListener(eventName, (e) => {
+      e.preventDefault();
+      dropArea.classList.add('border-indigo-500', 'bg-indigo-950/20');
+    }, false);
+  });
+
+  ['dragleave', 'drop'].forEach(eventName => {
+    dropArea.addEventListener(eventName, (e) => {
+      e.preventDefault();
+      dropArea.classList.remove('border-indigo-500', 'bg-indigo-950/20');
+    }, false);
+  });
+
+  dropArea.addEventListener('drop', (e) => {
+    const dt = e.dataTransfer;
+    const files = dt.files;
+    handleFileSelected(files);
+  });
+
+  async function handleFileSelected(files) {
+    if (!files || files.length === 0) return;
+    const file = files[0];
+    
+    dropLabel.textContent = `Uploading & parsing: ${file.name}...`;
+    dropSub.textContent = "Extracting text and technical competencies...";
+    dropIcon.textContent = "⏳";
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const response = await fetch('/api/resume/upload', {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        body: formData
+      });
+
+      const result = await response.json();
+      if (response.ok && result.status === 'success') {
+        dropLabel.textContent = `Successfully parsed ${file.name}!`;
+        dropIcon.textContent = "✓";
+        window.location.reload();
+      } else {
+        throw new Error(result.error || 'Failed to parse file.');
+      }
+    } catch (err) {
+      alert(`Upload error: ${err.message}`);
+      dropLabel.textContent = "Click to browse or drag & drop your resume file";
+      dropIcon.textContent = "⬆️";
+      dropSub.textContent = "Supports standard PDF and plain text formats up to 10MB";
+    }
+  }
+</script>
+{% endblock %}

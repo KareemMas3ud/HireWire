@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HireWire</title>
+  <!-- Tailwind CSS CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" />
+  <!-- Linear / Raycast Style Design System -->
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body class="bg-gray-950 text-slate-200 antialiased">
+  <div class="app-wrapper">
+    
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand-section">
+        <img src="icon.png" alt="HireWire Logo" class="w-6 h-6 rounded-md border border-slate-700 shadow-sm object-cover" />
+        <div>
+          <h1 class="brand-name">HireWire</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-show-developer" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition" title="About the Developer">
+          Dev Info
+        </button>
+        <div id="status-badge" class="header-status">
+          <span class="header-status-dot"></span>
+          <span id="status-text">Connecting...</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Content Area -->
+    <main id="main-content" class="flex-1 flex flex-col justify-between">
+      
+      <!-- ================================================================ -->
+      <!-- 0. ONBOARDING STATE (Shown when no resume is configured)        -->
+      <!-- ================================================================ -->
+      <section id="state-onboarding" class="hidden flex flex-col gap-3">
+        <div class="surface-card space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-mono px-2 py-0.5 rounded bg-amber-950/60 text-amber-300 border border-amber-500/20">Setup Required</span>
+          </div>
+          <h2 class="text-sm font-bold text-white tracking-tight">Configure Master Resume</h2>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Upload your resume (PDF or TXT) to activate automatic qualification matching and cover letter generation.
+          </p>
+        </div>
+
+        <div 
+          id="onboarding-dropzone" 
+          class="upload-dropzone flex flex-col items-center justify-center gap-2"
+        >
+          <input type="file" id="onboarding-file-input" accept=".pdf,.txt,.md" class="hidden" />
+          <div class="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-sm text-slate-300">
+            📄
+          </div>
+          <div class="space-y-0.5 text-center">
+            <p id="onboarding-label" class="text-xs font-semibold text-slate-200">
+              Upload Master Resume
+            </p>
+            <p id="onboarding-sub" class="text-[11px] text-slate-500 font-mono">
+              Click to select .PDF or .TXT
+            </p>
+          </div>
+        </div>
+
+        <button id="btn-onboarding-select" class="btn-solid mt-1">
+          <span>Choose File to Import</span>
+        </button>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- 1. IDLE STATE                                                    -->
+      <!-- ================================================================ -->
+      <section id="state-idle" class="flex flex-col gap-3">
+        <!-- Target Context -->
+        <div class="surface-card space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold font-mono">Target Page</span>
+            <span id="domain-badge" class="text-[11px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700 font-mono">detecting...</span>
+          </div>
+          <p id="page-title-preview" class="text-xs font-medium text-slate-200 truncate">Inspecting current tab...</p>
+        </div>
+
+        <!-- Master Resume Status Banner -->
+        <div class="surface-card flex items-center justify-between text-xs">
+          <div class="flex items-center gap-2">
+            <span class="text-emerald-400 text-sm">✓</span>
+            <div>
+              <p id="resume-profile-name" class="font-medium text-slate-200">Master Resume Active</p>
+              <p id="resume-skills-count" class="text-[11px] text-slate-400">Indexed profile</p>
+            </div>
+          </div>
+          <button id="btn-replace-resume" class="text-[11px] text-slate-400 hover:text-white underline font-mono">
+            Replace
+          </button>
+        </div>
+
+        <!-- Primary Action -->
+        <button id="btn-analyze" class="btn-solid mt-1">
+          <span>Analyze Job Posting</span>
+        </button>
+
+        <button id="btn-open-dashboard" class="btn-subdued">
+          <span>Open Web Dashboard ↗</span>
+        </button>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- 2. LOADING STATE                                                 -->
+      <!-- ================================================================ -->
+      <section id="state-loading" class="hidden flex flex-col items-center justify-center py-12 gap-4 text-center">
+        <div class="spin-indicator"></div>
+        <div class="space-y-1">
+          <h3 id="loading-step" class="text-xs font-semibold text-slate-200">Extracting job specifications...</h3>
+          <p class="text-[11px] text-slate-500">Matching qualifications with Master Resume</p>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- 3. RESULTS STATE                                                 -->
+      <!-- ================================================================ -->
+      <section id="state-results" class="hidden flex flex-col gap-3">
+        <!-- Header & Radial Score -->
+        <div class="surface-card flex items-center justify-between">
+          <div class="pr-2 space-y-1 flex-1">
+            <span id="result-match-badge" class="badge-pill"></span>
+            <h2 id="result-job-title" class="text-xs font-bold text-white truncate">Job Title</h2>
+            <p id="result-company" class="text-[11px] text-slate-400">Company</p>
+          </div>
+          <div class="score-circle-minimal">
+            <svg width="68" height="68" viewBox="0 0 68 68">
+              <circle class="ring-bg" cx="34" cy="34" r="30"></circle>
+              <circle id="score-ring" class="ring-fill" cx="34" cy="34" r="30"></circle>
+            </svg>
+            <span id="result-score-number" class="score-label">0%</span>
+          </div>
+        </div>
+
+        <!-- Skills Breakdown -->
+        <div class="surface-card space-y-2">
+          <div>
+            <span class="text-[10px] font-mono text-slate-500 uppercase tracking-wider block mb-1">Matched Qualifications</span>
+            <div id="matched-skills-container" class="flex flex-wrap gap-1"></div>
+          </div>
+          <div class="pt-1 border-t border-white/5">
+            <span class="text-[10px] font-mono text-slate-500 uppercase tracking-wider block mb-1">Missing / Focus Skills</span>
+            <div id="missing-skills-container" class="flex flex-wrap gap-1"></div>
+          </div>
+        </div>
+
+        <!-- Cover Letter -->
+        <div class="surface-card space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-mono text-slate-500 uppercase tracking-wider">Tailored Cover Letter</span>
+            <button id="btn-copy-letter" class="text-[11px] text-slate-300 hover:text-white font-medium flex items-center gap-1 transition">
+              <span id="copy-icon">📋</span>
+              <span id="copy-text">Copy</span>
+            </button>
+          </div>
+          <div id="result-cover-letter" class="cover-letter-box"></div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex gap-2">
+          <button id="btn-results-dashboard" class="btn-solid flex-1 text-xs py-2">
+            <span>Open in Dashboard ↗</span>
+          </button>
+          <button id="btn-reset" class="btn-subdued w-24 text-xs py-2">
+            <span>← Back</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- 4. DEVELOPER INFO STATE                                          -->
+      <!-- ================================================================ -->
+      <section id="state-developer" class="hidden flex flex-col gap-3">
+        <div class="surface-card p-4 space-y-3 text-center">
+          
+          <!-- Avatar & Title -->
+          <div class="flex flex-col items-center gap-2">
+            <div class="relative">
+              <img 
+                src="DSC_72971.jpg" 
+                alt="Kareem Mas3ud" 
+                class="w-16 h-16 rounded-full object-cover border border-white/20 ring-4 ring-slate-800/80 shadow-lg"
+              />
+              <span class="absolute bottom-0 right-0 w-4 h-4 rounded-full bg-emerald-500 border-2 border-gray-950" title="Active Developer"></span>
+            </div>
+            <div>
+              <h2 class="text-sm font-bold text-white tracking-tight">Kareem Mas3ud</h2>
+              <p class="text-[11px] font-medium text-slate-400">Electrical & Communications Engineer</p>
+              <p class="text-[10.5px] text-indigo-400 font-mono">AI & Full-Stack Developer</p>
+            </div>
+          </div>
+
+          <!-- Academic & Leadership Badges -->
+          <div class="flex flex-wrap items-center justify-center gap-1.5 pt-1">
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+              BUE & LSBU Dual Degree
+            </span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+              Vice Chair, IEEE BUE
+            </span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+              COP31 UNDP Fellow
+            </span>
+          </div>
+
+          <!-- Bio -->
+          <p class="text-[11.5px] text-slate-300 leading-relaxed text-left bg-slate-900/60 p-3 rounded-lg border border-white/5">
+            Passionate about architecting AI-driven systems, scalable real-time dashboards, and bridging hardware with intelligent software solutions.
+          </p>
+
+          <!-- Contact / Social Controls -->
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button id="btn-dev-linkedin" class="btn-subdued text-xs py-1.5">
+              <span>LinkedIn ↗</span>
+            </button>
+            <a href="mailto:kareemmas3ud@ieee.org" class="btn-subdued text-xs py-1.5 flex items-center justify-center">
+              <span>Email ✉</span>
+            </a>
+          </div>
+
+        </div>
+
+        <button id="btn-developer-back" class="btn-solid">
+          <span>← Back to Workspace</span>
+        </button>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- 5. ERROR STATE                                                   -->
+      <!-- ================================================================ -->
+      <section id="state-error" class="hidden flex flex-col gap-3 py-6 text-center">
+        <div class="surface-card border-rose-500/20 bg-rose-950/20 py-5 px-4 space-y-1.5">
+          <span class="text-lg">⚠️</span>
+          <h3 class="text-xs font-semibold text-rose-300">Analysis Failed</h3>
+          <p id="error-message-text" class="text-[11px] text-slate-400 leading-relaxed"></p>
+        </div>
+        <button id="btn-error-retry" class="btn-solid">
+          <span>Try Again</span>
+        </button>
+      </section>
+
+    </main>
+
+    <!-- Minimalist Footer -->
+    <footer class="pt-2 flex items-center justify-between text-[10px] font-mono text-slate-500 border-t border-white/5">
+      <span>HireWire</span>
+      <button id="btn-footer-dev" class="hover:text-slate-300 transition">Kareem Mas3ud ↗</button>
+    </footer>
+
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

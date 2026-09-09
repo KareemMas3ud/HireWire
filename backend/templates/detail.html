@@ -1,0 +1,208 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ app.job_title }} at {{ app.company_name }} • HireWire{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Navigation Bar / Breadcrumb -->
+  <div class="flex items-center justify-between">
+    <a href="/" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white transition">
+      <span>←</span>
+      <span>Back to Dashboard</span>
+    </a>
+    <div class="flex items-center gap-2">
+      <!-- Status Updater Form -->
+      <form action="/application/{{ app.id }}/status" method="POST" class="inline">
+        <select name="status" onchange="this.form.submit()" class="bg-slate-900 border border-slate-700 text-xs rounded-xl px-3 py-1.5 text-slate-200 focus:outline-none focus:border-indigo-500 cursor-pointer">
+          <option value="Saved" {% if app.status == 'Saved' %}selected{% endif %}>Saved</option>
+          <option value="Applied" {% if app.status == 'Applied' %}selected{% endif %}>Applied</option>
+          <option value="Interviewing" {% if app.status == 'Interviewing' %}selected{% endif %}>Interviewing</option>
+          <option value="Offer" {% if app.status == 'Offer' %}selected{% endif %}>Offer</option>
+          <option value="Rejected" {% if app.status == 'Rejected' %}selected{% endif %}>Rejected</option>
+        </select>
+      </form>
+      <!-- Delete Action -->
+      <form action="/application/{{ app.id }}/delete" method="POST" onsubmit="return confirm('Are you sure you want to delete this application?');" class="inline">
+        <button type="submit" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 border border-rose-500/30 transition">
+          Delete
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Role Overview Card -->
+  <div class="glass-card p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+    <div class="flex items-start gap-4">
+      <div class="w-14 h-14 rounded-2xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-xl font-extrabold text-indigo-400 flex-shrink-0">
+        {{ app.company_name[:2]|upper }}
+      </div>
+      <div class="space-y-1">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-xl font-bold text-white tracking-tight">{{ app.job_title }}</h1>
+          <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold {% if app.status == 'Saved' %}bg-slate-800 text-slate-300 border border-slate-700{% elif app.status == 'Applied' %}bg-blue-950 text-blue-300 border border-blue-500/30{% elif app.status == 'Interviewing' %}bg-amber-950 text-amber-300 border border-amber-500/30{% elif app.status == 'Offer' %}bg-emerald-950 text-emerald-300 border border-emerald-500/30{% else %}bg-rose-950 text-rose-300 border border-rose-500/30{% endif %}">
+            {{ app.status }}
+          </span>
+        </div>
+        <div class="flex items-center gap-3 text-xs text-slate-400">
+          <span class="font-medium text-slate-300">{{ app.company_name }}</span>
+          <span>•</span>
+          <span>Analyzed on {{ app.created_at|format_date }}</span>
+          {% if app.job_url %}
+            <span>•</span>
+            <a href="{{ app.job_url }}" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:text-indigo-300 flex items-center gap-1 font-medium">
+              <span>Original Job Post</span>
+              <span>↗</span>
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Match Score Badge -->
+    <div class="flex items-center gap-4 bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800 self-stretch md:self-auto justify-between md:justify-start">
+      <div class="text-right">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Match Score</p>
+        <p class="text-xs font-medium {% if app.match_score >= 80 %}text-emerald-400{% elif app.match_score >= 60 %}text-amber-400{% else %}text-rose-400{% endif %}">
+          {% if app.match_score >= 80 %}High Match Fit{% elif app.match_score >= 60 %}Moderate Fit{% else %}Low Fit{% endif %}
+        </p>
+      </div>
+      <div class="w-12 h-12 rounded-xl flex items-center justify-center font-extrabold text-base {% if app.match_score >= 80 %}bg-emerald-950/80 text-emerald-400 border border-emerald-500/40{% elif app.match_score >= 60 %}bg-amber-950/80 text-amber-400 border border-amber-500/40{% else %}bg-rose-950/80 text-rose-400 border border-rose-500/40{% endif %}">
+        {{ app.match_score }}%
+      </div>
+    </div>
+  </div>
+
+  <!-- Two-Column Layout -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Left Column: Skills Diagnostics & Description (5 cols) -->
+    <div class="lg:col-span-5 space-y-6">
+      
+      <!-- Skills Breakdown Card -->
+      <div class="glass-card p-5 space-y-4">
+        <h2 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+          <span>🎯</span>
+          <span>AI Skills Gap Analysis</span>
+        </h2>
+
+        <!-- Matched Skills -->
+        <div class="space-y-2">
+          <span class="text-xs font-semibold text-emerald-400 flex items-center gap-1.5">
+            <span>✓</span>
+            <span>Matched Qualifications ({{ app.parsed_skills_matched|length }})</span>
+          </span>
+          <div class="flex flex-wrap gap-1.5">
+            {% for skill in app.parsed_skills_matched %}
+              <span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-950/50 text-emerald-300 border border-emerald-500/30">
+                ✓ {{ skill }}
+              </span>
+            {% else %}
+              <span class="text-xs text-slate-500 italic">No specific direct keywords matched</span>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="border-t border-slate-800/80 pt-3 space-y-2">
+          <!-- Missing Skills -->
+          <span class="text-xs font-semibold text-amber-400 flex items-center gap-1.5">
+            <span>+</span>
+            <span>Missing / Target Skill Gaps ({{ app.parsed_skills_missing|length }})</span>
+          </span>
+          <div class="flex flex-wrap gap-1.5">
+            {% for skill in app.parsed_skills_missing %}
+              <span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-950/50 text-amber-300 border border-amber-500/30">
+                + {{ skill }}
+              </span>
+            {% else %}
+              <span class="text-xs text-slate-500 italic">No major skill gaps identified</span>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Scraped Job Description Card -->
+      <div class="glass-card p-5 space-y-3">
+        <h2 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+          <span>📋</span>
+          <span>Scraped Job Description</span>
+        </h2>
+        <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800 text-xs text-slate-300 leading-relaxed max-h-96 overflow-y-auto whitespace-pre-line font-sans select-text">
+          {{ app.job_description }}
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right Column: Tailored Cover Letter & Editor (7 cols) -->
+    <div class="lg:col-span-7">
+      <div class="glass-card p-6 space-y-4">
+        
+        <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+          <div>
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <span>✍️</span>
+              <span>Tailored Cover Letter</span>
+            </h2>
+            <p class="text-xs text-slate-400">Generated by Gemini AI to address this specific role.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-copy-cover" onclick="copyCoverLetter()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600/20 text-indigo-300 hover:bg-indigo-600 hover:text-white border border-indigo-500/30 transition">
+              <span id="copy-icon">📋</span>
+              <span id="copy-text">Copy Letter</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Cover Letter Edit Form -->
+        <form action="/application/{{ app.id }}/update" method="POST" class="space-y-4">
+          <div class="relative">
+            <textarea 
+              name="cover_letter" 
+              id="cover-letter-text" 
+              rows="18" 
+              class="w-full bg-slate-950/70 border border-slate-800 rounded-xl p-4 text-xs sm:text-sm text-slate-200 leading-relaxed font-sans focus:outline-none focus:border-indigo-500 transition select-text"
+              placeholder="Your custom cover letter..."
+            >{{ app.cover_letter }}</textarea>
+          </div>
+
+          <div class="flex items-center justify-between pt-2">
+            <span class="text-[11px] text-slate-500">Changes will be saved to your application record in SQLite.</span>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/30 transition flex items-center gap-2">
+              <span>💾</span>
+              <span>Save Changes</span>
+            </button>
+          </div>
+        </form>
+
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+  async function copyCoverLetter() {
+    const text = document.getElementById('cover-letter-text').value;
+    try {
+      await navigator.clipboard.writeText(text);
+      const icon = document.getElementById('copy-icon');
+      const label = document.getElementById('copy-text');
+      const btn = document.getElementById('btn-copy-cover');
+
+      icon.textContent = '✓';
+      label.textContent = 'Copied!';
+      btn.classList.add('text-emerald-300', 'border-emerald-500/40');
+
+      setTimeout(() => {
+        icon.textContent = '📋';
+        label.textContent = 'Copy Letter';
+        btn.classList.remove('text-emerald-300', 'border-emerald-500/40');
+      }, 2000);
+    } catch (err) {
+      console.error('Copy failed:', err);
+    }
+  }
+</script>
+{% endblock %}
