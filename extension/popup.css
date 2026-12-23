@@ -313,3 +313,63 @@ body {
 @keyframes rotate {
   to { transform: rotate(360deg); }
 }
+
+/* Tailwind v2 compatibility helpers for hairline borders and flex action rows */
+.border-white\/5 {
+  border-color: var(--border-hairline) !important;
+}
+
+.border-slate-700 {
+  border-color: rgba(148, 163, 184, 0.22) !important;
+}
+
+.border-slate-600 {
+  border-color: rgba(148, 163, 184, 0.35) !important;
+}
+
+.bg-slate-800,
+.bg-slate-800\/80 {
+  background-color: var(--bg-surface-elevated) !important;
+}
+
+.bg-amber-950\/60 {
+  background-color: rgba(245, 158, 11, 0.12) !important;
+}
+
+.border-amber-500\/20 {
+  border-color: rgba(245, 158, 11, 0.28) !important;
+}
+
+.text-amber-300 {
+  color: #fcd34d !important;
+}
+
+.text-emerald-400 {
+  color: var(--status-emerald) !important;
+}
+
+.text-slate-200 {
+  color: var(--text-primary) !important;
+}
+
+.text-slate-300 {
+  color: #cbd5e1 !important;
+}
+
+.text-slate-400 {
+  color: var(--text-secondary) !important;
+}
+
+.text-slate-500 {
+  color: var(--text-muted) !important;
+}
+
+.flex > .btn-solid.flex-1 {
+  width: auto;
+  flex: 1 1 0%;
+}
+
+.flex > .btn-subdued.w-24 {
+  width: 6rem;
+  flex-shrink: 0;
+}
