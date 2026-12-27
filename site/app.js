@@ -4,7 +4,7 @@
  */
 
 const HIREWIRE_CONFIG = {
-  appUrl: "https://kareemmas3ud.pythonanywhere.com",
+  appUrl: "https://kareemhirewire.pythonanywhere.com",
   extensionZipUrl:
     "https://github.com/KareemMas3ud/HireWire/releases/download/v1.0.0/hirewire-chrome-extension-v1.0.0.zip",
   githubRepoUrl: "https://github.com/KareemMas3ud/HireWire",
