@@ -1255,7 +1255,13 @@ def _fetch_live_feed_bundle(
             })
             return 0
         except Exception as exc:
-            err_msg = str(exc).strip() or exc.__class__.__name__
+            raw_msg = str(exc).strip() or exc.__class__.__name__
+            if "ProxyError" in raw_msg or "Tunnel connection failed" in raw_msg:
+                err_msg = "blocked by host outbound proxy"
+            elif "Read timed out" in raw_msg or "ConnectTimeout" in raw_msg:
+                err_msg = "request timed out"
+            else:
+                err_msg = raw_msg[:80]
             errors.append(f"{source_name} ({err_msg})")
             source_diagnostics.append({
                 "source": source_name,

@@ -111,19 +111,29 @@ function selectPreviewTab(key) {
 
 async function copyChromeExtensionsUrl(btn) {
   const target = "chrome://extensions";
+  let copied = false;
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       await navigator.clipboard.writeText(target);
-    } else {
+      copied = true;
+    }
+  } catch (_) {}
+
+  if (!copied) {
+    try {
       const ta = document.createElement("textarea");
       ta.value = target;
+      ta.setAttribute("readonly", "");
       ta.style.position = "fixed";
       ta.style.opacity = "0";
       document.body.appendChild(ta);
       ta.select();
-      document.execCommand("copy");
+      copied = document.execCommand("copy");
       document.body.removeChild(ta);
-    }
+    } catch (_) {}
+  }
+
+  if (copied) {
     const label = btn.querySelector("[data-copy-label]");
     btn.classList.add("copied");
     if (label) label.textContent = "Copied!";
@@ -131,7 +141,7 @@ async function copyChromeExtensionsUrl(btn) {
       btn.classList.remove("copied");
       if (label) label.textContent = "Copy URL";
     }, 2200);
-  } catch (_) {
+  } else {
     window.prompt("Copy this Chrome URL:", target);
   }
 }
