@@ -3,140 +3,288 @@
 {% block title %}Master Resume • HireWire{% endblock %}
 
 {% block content %}
-<div class="space-y-6 max-w-5xl mx-auto">
+<div class="space-y-6 max-w-6xl mx-auto">
 
   <!-- Header -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
     <div>
-      <h1 class="text-2xl font-bold tracking-tight text-white">Master Resume & Profile</h1>
-      <p class="text-sm text-slate-400 mt-1">This resume is analyzed by Gemini AI to compute match scores and draft tailored cover letters.</p>
+      <h1 class="text-2xl font-bold tracking-tight text-white">Master resume &amp; skill index</h1>
+      <p class="text-sm text-slate-400 mt-1">Upload a document or add skills, focus, and structured entries manually — all changes immediately power match scoring and Discover Jobs.</p>
     </div>
-    <div class="flex items-center gap-2">
-      <span class="text-xs px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-slate-300">
-        Last updated: {{ resume.updated_at|format_date if resume else 'Never' }}
-      </span>
-    </div>
+    <span class="inline-flex items-center px-3 py-1.5 rounded-lg hw-inset text-xs text-slate-300 tabular-nums shrink-0">
+      Last updated: {{ resume.updated_at|format_date if resume else 'Never' }}
+    </span>
   </div>
 
   <!-- Main Grid -->
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-    <!-- Left: Skills Extracted Overview (4 cols) -->
-    <div class="lg:col-span-4 space-y-6">
-      
-      <div class="glass-card p-5 space-y-4">
-        <div class="flex items-center justify-between">
-          <h2 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
-            <span>✨</span>
-            <span>Indexed Skills ({{ skills|length }})</span>
-          </h2>
-          <span class="text-[10px] text-indigo-400 bg-indigo-950/60 px-2 py-0.5 rounded border border-indigo-500/30 font-semibold">Active</span>
+    <!-- Left Column: Indexed Skills + Target Role / Summary (4 cols) -->
+    <div class="lg:col-span-4 space-y-5">
+
+      <!-- Interactive Skills Manager -->
+      <section class="hw-card p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-white">Indexed skills (<span id="skills-count" class="tabular-nums">{{ skills|length }}</span>)</h2>
+          <span class="text-[11px] text-emerald-300 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/25 font-medium">Active</span>
         </div>
+
         <p class="text-xs text-slate-400 leading-relaxed">
-          These technical competencies are matched against scraped LinkedIn jobs during evaluation.
+          Merged from your resume text, manual entries, and custom tags. Click <span class="text-slate-200">&times;</span> to remove or add new skills below.
         </p>
-        <div class="flex flex-wrap gap-1.5 max-h-80 overflow-y-auto pt-1">
+
+        <!-- Inline Add Skill Input -->
+        <form id="add-skill-form" class="flex items-center gap-2">
+          <input
+            id="new-skill-input"
+            type="text"
+            placeholder="Add skill (e.g. LangChain, Go)..."
+            class="flex-1 min-w-0 hw-inset rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-indigo-500 transition"
+            autocomplete="off"
+          />
+          <button type="submit" id="btn-add-skill" class="hw-btn-primary px-3 py-1.5 text-xs shrink-0">
+            Add
+          </button>
+        </form>
+
+        <div id="skills-feedback" class="hidden text-[11px] font-medium"></div>
+
+        <!-- Skill Chips -->
+        <div id="skills-list" class="flex flex-wrap gap-1.5 max-h-72 overflow-y-auto pt-0.5">
           {% for skill in skills %}
-            <span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800/80 text-slate-200 border border-slate-700/80 hover:border-indigo-500/40 transition">
-              {{ skill }}
+            {% set is_manual = skill.lower() in manual_skills_lower %}
+            <span class="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-md text-xs font-medium border {% if is_manual %}bg-indigo-500/12 text-indigo-200 border-indigo-500/30{% else %}bg-[#0B101B] text-slate-200 border-white/10{% endif %}">
+              <span>{{ skill }}</span>
+              <button
+                type="button"
+                data-remove-skill="{{ skill }}"
+                class="btn-remove-skill w-4 h-4 rounded hover:bg-white/10 text-slate-400 hover:text-rose-300 inline-flex items-center justify-center transition"
+                aria-label="Remove {{ skill }}"
+                title="Remove {{ skill }}"
+              >&times;</button>
             </span>
           {% else %}
-            <span class="text-xs text-slate-500 italic">No skills extracted yet. Upload or save your resume to index skills.</span>
+            <span class="text-xs text-slate-500 italic">No skills indexed yet. Add tags above or upload a resume.</span>
           {% endfor %}
         </div>
-      </div>
+      </section>
 
-      <div class="glass-card p-5 space-y-3 bg-indigo-950/20 border-indigo-500/20">
-        <h3 class="text-xs font-bold text-indigo-300 uppercase tracking-wider">💡 Pro-Tip for Best Scores</h3>
-        <p class="text-xs text-slate-300 leading-relaxed">
-          Keep your master resume comprehensive! Include full lists of tools, languages, frameworks, and quantifiable metrics. The LLM will automatically select the most relevant points for each specific job.
-        </p>
-      </div>
-
-    </div>
-
-    <!-- Right: File Upload Dropzone + Resume Editor Form (8 cols) -->
-    <div class="lg:col-span-8 space-y-6">
-
-      <!-- PDF / Text Dropzone Card -->
-      <div class="glass-card p-5 space-y-3">
-        <div class="flex items-center justify-between">
+      <!-- Target Role & Summary Card -->
+      <section class="hw-card p-5 space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-bold text-white flex items-center gap-2">
-              <span>📄</span>
-              <span>Fast Import: Upload Document</span>
-            </h2>
-            <p class="text-xs text-slate-400 mt-0.5">Upload your PDF or plain text resume to automatically parse content and skills.</p>
+            <h2 class="text-sm font-semibold text-white">Target role &amp; summary</h2>
+            <p class="text-[11px] text-slate-400 mt-0.5">Pre-fills Discover Jobs and sharpens cover letters.</p>
           </div>
-          <span class="text-[11px] font-mono text-slate-400 bg-slate-900 px-2.5 py-1 rounded border border-slate-800">.PDF, .TXT, .MD</span>
+          <span id="profile-saved-badge" class="hidden text-[11px] font-medium text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-md">Saved</span>
         </div>
 
-        <form id="dropzone-form" action="/resume/upload" method="POST" enctype="multipart/form-data">
-          <input type="file" id="resume-file-input" name="file" accept=".pdf,.txt,.md" class="hidden" onchange="handleFileSelected(this.files)" />
-          
-          <div 
-            id="dropzone-area" 
-            onclick="document.getElementById('resume-file-input').click()"
-            class="border border-dashed border-slate-700/80 hover:border-indigo-500/60 bg-slate-950/40 hover:bg-slate-900/40 rounded-xl p-6 text-center cursor-pointer transition flex flex-col items-center justify-center gap-2 group"
-          >
-            <div id="dropzone-icon" class="w-10 h-10 rounded-xl bg-slate-800/80 border border-slate-700/80 flex items-center justify-center text-lg text-slate-300 group-hover:text-indigo-400 group-hover:border-indigo-500/40 transition">
-              ⬆️
-            </div>
-            <div class="space-y-0.5">
-              <p id="dropzone-label" class="text-xs font-semibold text-slate-200 group-hover:text-indigo-300 transition">
-                Click to browse or drag & drop your resume file
-              </p>
-              <p id="dropzone-sub" class="text-[11px] text-slate-500">
-                Supports standard PDF and plain text formats up to 10MB
-              </p>
-            </div>
-          </div>
-        </form>
-      </div>
-      
-      <!-- Textarea Editor Card -->
-      <div class="glass-card p-6 space-y-4">
-        <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <form id="profile-focus-form" class="space-y-3">
           <div>
-            <h2 class="text-sm font-bold text-white">Resume Text Editor</h2>
-            <p class="text-xs text-slate-400">Review or fine-tune your raw resume text below.</p>
-          </div>
-        </div>
-
-        <form action="/resume" method="POST" class="space-y-4">
-          <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">Profile Title</label>
-            <input 
-              type="text" 
-              name="title" 
-              value="{{ resume.title if resume else 'Master Resume' }}" 
-              class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition"
-              required 
+            <label for="target-role-input" class="block text-xs font-medium text-slate-300 mb-1">Target role</label>
+            <input
+              id="target-role-input"
+              type="text"
+              value="{{ manual_profile.target_role }}"
+              placeholder="e.g. Python & AI Backend Engineer"
+              class="w-full hw-inset rounded-lg px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:border-indigo-500 transition"
             />
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">Resume Content</label>
-            <textarea 
-              name="raw_content" 
-              id="raw_content_textarea"
-              rows="16" 
-              class="w-full bg-slate-950/80 border border-slate-800 rounded-xl p-4 text-xs font-mono text-slate-200 leading-relaxed focus:outline-none focus:border-indigo-500 transition select-text"
-              placeholder="Paste your complete resume here..."
-              required
-            >{{ resume.raw_content if resume else '' }}</textarea>
+            <label for="profile-summary-input" class="block text-xs font-medium text-slate-300 mb-1">Summary highlight</label>
+            <textarea
+              id="profile-summary-input"
+              rows="3"
+              placeholder="Concise focus, strengths, or preferred stack..."
+              class="w-full hw-inset rounded-lg p-3 text-xs text-slate-200 placeholder-slate-500 leading-relaxed focus:border-indigo-500 transition"
+            >{{ manual_profile.summary }}</textarea>
           </div>
 
-          <div class="flex items-center justify-between pt-2">
-            <span class="text-[11px] text-slate-500">Skills will automatically be re-indexed upon saving.</span>
-            <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/30 transition flex items-center gap-2">
-              <span>💾</span>
-              <span>Save & Update Profile</span>
+          <div class="flex items-center justify-between pt-0.5">
+            <span id="profile-feedback" class="text-[11px] text-slate-500">Synced with Discover &amp; AI</span>
+            <button type="submit" id="btn-save-profile" class="hw-btn-secondary px-3 py-1.5 text-xs">
+              Save focus
             </button>
           </div>
         </form>
+      </section>
 
-      </div>
+      <!-- Scoring Note -->
+      <section class="hw-card p-4 space-y-1.5 border-indigo-500/20 bg-indigo-950/15">
+        <h3 class="text-xs font-semibold text-indigo-300">Scoring accuracy note</h3>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          Manual skills and structured entries are merged directly into the scoring engine alongside uploaded document text.
+        </p>
+      </section>
+    </div>
+
+    <!-- Right Column: Manual Entries + Document Upload + Raw Editor (8 cols) -->
+    <div class="lg:col-span-8 space-y-6">
+
+      <!-- Manual Structured Entries -->
+      <section class="hw-card p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm font-semibold text-white">Manual resume entries</h2>
+              <span id="entries-count-badge" class="px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-[11px] font-semibold text-slate-300 tabular-nums">
+                {{ manual_profile.entries|length }}
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">Add or edit Experience, Projects, Education, or Certifications directly without re-uploading a PDF.</p>
+          </div>
+          <button type="button" id="btn-toggle-entry-form" onclick="openEntryForm()" class="hw-btn-primary px-3.5 py-2 text-xs shrink-0">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            <span>Add entry</span>
+          </button>
+        </div>
+
+        <!-- Inline Add / Edit Entry Panel -->
+        <div id="entry-form-panel" class="hidden rounded-xl bg-[#0B101B] border border-indigo-500/30 p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h3 id="entry-form-heading" class="text-xs font-semibold text-indigo-300">New manual entry</h3>
+            <button type="button" onclick="closeEntryForm()" class="text-xs text-slate-400 hover:text-white transition">Cancel</button>
+          </div>
+
+          <form id="manual-entry-form" class="space-y-3">
+            <input type="hidden" id="entry-id-input" value="" />
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div class="sm:col-span-4">
+                <label for="entry-category" class="block text-[11px] font-medium text-slate-300 mb-1">Category</label>
+                <select id="entry-category" class="w-full hw-select px-3 py-2 text-xs">
+                  {% for cat in entry_categories %}
+                    <option value="{{ cat }}">{{ cat }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="sm:col-span-8">
+                <label for="entry-title" class="block text-[11px] font-medium text-slate-300 mb-1">Role / Title <span class="text-rose-400">*</span></label>
+                <input
+                  id="entry-title"
+                  type="text"
+                  placeholder="e.g. AI Resume Pipeline, AWS Solutions Architect, Backend Intern"
+                  class="w-full hw-inset rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-indigo-500 transition"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div class="sm:col-span-7">
+                <label for="entry-org" class="block text-[11px] font-medium text-slate-300 mb-1">Company / Institution / Issuer</label>
+                <input
+                  id="entry-org"
+                  type="text"
+                  placeholder="e.g. Harvard CS50x, NileStack, Coursera"
+                  class="w-full hw-inset rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-indigo-500 transition"
+                />
+              </div>
+              <div class="sm:col-span-5">
+                <label for="entry-period" class="block text-[11px] font-medium text-slate-300 mb-1">Timeframe</label>
+                <input
+                  id="entry-period"
+                  type="text"
+                  placeholder="e.g. 2025 – Present"
+                  class="w-full hw-inset rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-indigo-500 transition"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label for="entry-details" class="block text-[11px] font-medium text-slate-300 mb-1">Key outcomes, tools &amp; stack</label>
+              <textarea
+                id="entry-details"
+                rows="3"
+                placeholder="Describe measurable impact, architecture, and technologies used..."
+                class="w-full hw-inset rounded-lg p-3 text-xs text-slate-200 placeholder-slate-500 leading-relaxed focus:border-indigo-500 transition"
+              ></textarea>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button type="button" onclick="closeEntryForm()" class="hw-btn-secondary px-3 py-1.5 text-xs">Cancel</button>
+              <button type="submit" id="btn-save-entry" class="hw-btn-primary px-4 py-1.5 text-xs">Save entry</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Entries List -->
+        <div id="entries-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- Upload Dropzone -->
+      <section class="hw-card p-5 space-y-3.5">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-semibold text-white">Import resume document</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Upload a PDF, TXT, or Markdown resume — your manual skills and entries stay preserved.</p>
+          </div>
+          <span class="text-[11px] font-mono text-slate-400 hw-inset px-2.5 py-1 rounded-md shrink-0">.PDF · .TXT · .MD</span>
+        </div>
+
+        <form id="dropzone-form" action="/resume/upload" method="POST" enctype="multipart/form-data">
+          <input type="file" id="resume-file-input" name="file" accept=".pdf,.txt,.md" class="hidden" onchange="handleFileSelected(this.files)" />
+
+          <div
+            id="dropzone-area"
+            onclick="document.getElementById('resume-file-input').click()"
+            class="border border-dashed border-slate-700 hover:border-indigo-400/70 bg-[#0B101B]/80 hover:bg-slate-900/50 rounded-xl p-5 text-center cursor-pointer transition flex flex-col items-center justify-center gap-2 group"
+          >
+            <div id="dropzone-icon" class="w-9 h-9 rounded-lg bg-slate-900 border border-white/10 flex items-center justify-center text-slate-300 group-hover:text-indigo-300 group-hover:border-indigo-500/40 transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+            </div>
+            <div class="space-y-0.5">
+              <p id="dropzone-label" class="text-xs font-semibold text-slate-200 group-hover:text-white transition">
+                Click to select or drag and drop a resume file
+              </p>
+              <p id="dropzone-sub" class="text-[11px] text-slate-500">
+                In-memory PyPDF2 extraction · up to 10 MB
+              </p>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- Raw Text Editor -->
+      <section class="hw-card p-6 space-y-4">
+        <div class="pb-3 border-b border-white/[0.08]">
+          <h2 class="text-sm font-semibold text-white">Base resume text editor</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Review or refine the base text extracted from your uploaded document.</p>
+        </div>
+
+        <form action="/resume" method="POST" class="space-y-4">
+          <div>
+            <label for="resume-title" class="block text-xs font-medium text-slate-300 mb-1.5">Profile title</label>
+            <input
+              id="resume-title"
+              type="text"
+              name="title"
+              value="{{ resume.title if resume else 'Master Resume' }}"
+              class="w-full hw-inset rounded-lg px-3.5 py-2 text-xs text-slate-100 focus:border-indigo-500 transition"
+              required
+            />
+          </div>
+
+          <div>
+            <label for="raw_content_textarea" class="block text-xs font-medium text-slate-300 mb-1.5">Resume content</label>
+            <textarea
+              name="raw_content"
+              id="raw_content_textarea"
+              rows="12"
+              class="w-full hw-inset rounded-lg p-4 text-xs font-mono text-slate-200 leading-relaxed focus:border-indigo-500 transition select-text"
+              placeholder="Paste your complete resume here..."
+            >{{ resume.raw_content if resume else '' }}</textarea>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-[11px] text-slate-500">Skills merge automatically with your manual entries on save.</span>
+            <button type="submit" class="hw-btn-primary px-4 py-2 text-xs">
+              <span>Save &amp; re-index resume</span>
+            </button>
+          </div>
+        </form>
+      </section>
     </div>
 
   </div>
@@ -144,10 +292,299 @@
 </div>
 
 <script>
+  let stateSkills = {{ skills|tojson }};
+  let stateManualSkills = {{ manual_profile.manual_skills|tojson }};
+  let stateEntries = {{ manual_profile.entries|tojson }};
+
+  const skillsListEl = document.getElementById('skills-list');
+  const skillsCountEl = document.getElementById('skills-count');
+  const skillsFeedbackEl = document.getElementById('skills-feedback');
+  const newSkillInput = document.getElementById('new-skill-input');
+  const addSkillForm = document.getElementById('add-skill-form');
+
+  const profileForm = document.getElementById('profile-focus-form');
+  const targetRoleInput = document.getElementById('target-role-input');
+  const profileSummaryInput = document.getElementById('profile-summary-input');
+  const profileSavedBadge = document.getElementById('profile-saved-badge');
+  const profileFeedback = document.getElementById('profile-feedback');
+
+  const entriesListEl = document.getElementById('entries-list');
+  const entriesCountBadge = document.getElementById('entries-count-badge');
+  const entryFormPanel = document.getElementById('entry-form-panel');
+  const entryFormHeading = document.getElementById('entry-form-heading');
+  const manualEntryForm = document.getElementById('manual-entry-form');
+  const entryIdInput = document.getElementById('entry-id-input');
+  const entryCategoryInput = document.getElementById('entry-category');
+  const entryTitleInput = document.getElementById('entry-title');
+  const entryOrgInput = document.getElementById('entry-org');
+  const entryPeriodInput = document.getElementById('entry-period');
+  const entryDetailsInput = document.getElementById('entry-details');
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function showSkillsFeedback(message, isError = false) {
+    skillsFeedbackEl.textContent = message;
+    skillsFeedbackEl.className = `text-[11px] font-medium ${isError ? 'text-rose-300' : 'text-emerald-300'}`;
+    skillsFeedbackEl.classList.remove('hidden');
+    clearTimeout(skillsFeedbackEl._timer);
+    skillsFeedbackEl._timer = setTimeout(() => {
+      skillsFeedbackEl.classList.add('hidden');
+    }, 3000);
+  }
+
+  function renderSkills() {
+    skillsCountEl.textContent = String(stateSkills.length);
+    if (!stateSkills.length) {
+      skillsListEl.innerHTML = '<span class="text-xs text-slate-500 italic">No skills indexed yet. Add tags above or upload a resume.</span>';
+      return;
+    }
+    const manualSet = new Set(stateManualSkills.map(s => String(s).toLowerCase()));
+    skillsListEl.innerHTML = stateSkills.map(skill => {
+      const isManual = manualSet.has(String(skill).toLowerCase());
+      const cls = isManual
+        ? 'bg-indigo-500/12 text-indigo-200 border-indigo-500/30'
+        : 'bg-[#0B101B] text-slate-200 border-white/10';
+      return `
+        <span class="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-md text-xs font-medium border ${cls}">
+          <span>${escapeHtml(skill)}</span>
+          <button
+            type="button"
+            data-remove-skill="${escapeHtml(skill)}"
+            class="btn-remove-skill w-4 h-4 rounded hover:bg-white/10 text-slate-400 hover:text-rose-300 inline-flex items-center justify-center transition"
+            aria-label="Remove ${escapeHtml(skill)}"
+            title="Remove ${escapeHtml(skill)}"
+          >&times;</button>
+        </span>
+      `;
+    }).join('');
+  }
+
+  skillsListEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('.btn-remove-skill');
+    if (!btn) return;
+    removeSkill(btn.getAttribute('data-remove-skill'));
+  });
+
+  async function removeSkill(skillName) {
+    try {
+      const res = await fetch('/api/resume/skills', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ action: 'remove', skill: skillName })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to remove skill');
+      stateSkills = data.skills || [];
+      stateManualSkills = data.manual_skills || [];
+      renderSkills();
+      showSkillsFeedback(`Removed "${skillName}" from active skill index.`);
+    } catch (err) {
+      showSkillsFeedback(err.message, true);
+    }
+  }
+
+  addSkillForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const raw = newSkillInput.value.trim();
+    if (!raw) return;
+    try {
+      const res = await fetch('/api/resume/skills', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ action: 'add', skill: raw })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to add skill');
+      stateSkills = data.skills || [];
+      stateManualSkills = data.manual_skills || [];
+      newSkillInput.value = '';
+      renderSkills();
+      showSkillsFeedback(`Added "${raw}" to your Master Resume.`);
+    } catch (err) {
+      showSkillsFeedback(err.message, true);
+    }
+  });
+
+  profileForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('btn-save-profile');
+    btn.disabled = true;
+    profileFeedback.textContent = 'Saving...';
+    try {
+      const res = await fetch('/api/resume/profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          target_role: targetRoleInput.value.trim(),
+          summary: profileSummaryInput.value.trim(),
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not save focus');
+      stateSkills = data.skills || stateSkills;
+      renderSkills();
+      profileSavedBadge.classList.remove('hidden');
+      profileFeedback.textContent = 'Target focus synced.';
+      setTimeout(() => profileSavedBadge.classList.add('hidden'), 2500);
+    } catch (err) {
+      profileFeedback.textContent = err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  function categoryBadgeClass(category) {
+    switch (category) {
+      case 'Project':
+        return 'bg-emerald-500/12 text-emerald-300 border-emerald-500/30';
+      case 'Education':
+        return 'bg-sky-500/12 text-sky-300 border-sky-500/30';
+      case 'Certification':
+        return 'bg-amber-500/12 text-amber-300 border-amber-500/30';
+      default:
+        return 'bg-indigo-500/12 text-indigo-300 border-indigo-500/30';
+    }
+  }
+
+  function renderEntries() {
+    entriesCountBadge.textContent = String(stateEntries.length);
+    if (!stateEntries.length) {
+      entriesListEl.innerHTML = `
+        <div class="rounded-xl bg-[#0B101B]/80 border border-dashed border-white/10 p-5 text-center space-y-1.5">
+          <p class="text-xs font-medium text-slate-300">No manual entries added yet</p>
+          <p class="text-[11px] text-slate-500">Click <span class="text-slate-300">Add entry</span> to include projects, experience, education, or certifications alongside your uploaded CV.</p>
+        </div>
+      `;
+      return;
+    }
+
+    entriesListEl.innerHTML = stateEntries.map(ent => {
+      const meta = [ent.organization, ent.period].filter(Boolean).join(' · ');
+      return `
+        <article class="rounded-xl bg-[#0B101B] border border-white/[0.08] p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div class="space-y-1.5 min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold border ${categoryBadgeClass(ent.category)}">${escapeHtml(ent.category)}</span>
+              <h3 class="text-xs sm:text-[13px] font-semibold text-white">${escapeHtml(ent.title)}</h3>
+            </div>
+            ${meta ? `<p class="text-[11px] text-slate-400 font-medium">${escapeHtml(meta)}</p>` : ''}
+            ${ent.details ? `<p class="text-xs text-slate-300 leading-relaxed whitespace-pre-line">${escapeHtml(ent.details)}</p>` : ''}
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-edit-entry="${escapeHtml(ent.id)}" class="btn-edit-entry hw-btn-secondary px-2.5 py-1 text-[11px]">Edit</button>
+            <button type="button" data-delete-entry="${escapeHtml(ent.id)}" class="btn-delete-entry px-2.5 py-1 rounded-lg text-[11px] font-medium bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/25 transition">Remove</button>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  function openEntryForm(existingEntry = null) {
+    entryFormPanel.classList.remove('hidden');
+    if (existingEntry) {
+      entryFormHeading.textContent = 'Edit manual entry';
+      entryIdInput.value = existingEntry.id || '';
+      entryCategoryInput.value = existingEntry.category || 'Experience';
+      entryTitleInput.value = existingEntry.title || '';
+      entryOrgInput.value = existingEntry.organization || '';
+      entryPeriodInput.value = existingEntry.period || '';
+      entryDetailsInput.value = existingEntry.details || '';
+    } else {
+      entryFormHeading.textContent = 'New manual entry';
+      entryIdInput.value = '';
+      entryCategoryInput.value = 'Project';
+      entryTitleInput.value = '';
+      entryOrgInput.value = '';
+      entryPeriodInput.value = '';
+      entryDetailsInput.value = '';
+    }
+    entryTitleInput.focus();
+  }
+
+  function closeEntryForm() {
+    entryFormPanel.classList.add('hidden');
+    manualEntryForm.reset();
+    entryIdInput.value = '';
+  }
+
+  entriesListEl.addEventListener('click', async (e) => {
+    const editBtn = e.target.closest('.btn-edit-entry');
+    if (editBtn) {
+      const id = editBtn.getAttribute('data-edit-entry');
+      const found = stateEntries.find(item => item.id === id);
+      if (found) openEntryForm(found);
+      return;
+    }
+
+    const delBtn = e.target.closest('.btn-delete-entry');
+    if (delBtn) {
+      const id = delBtn.getAttribute('data-delete-entry');
+      delBtn.disabled = true;
+      try {
+        const res = await fetch(`/api/resume/entries/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          headers: { 'Accept': 'application/json' }
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to remove entry');
+        stateEntries = data.entries || [];
+        stateSkills = data.skills || stateSkills;
+        stateManualSkills = data.manual_skills || stateManualSkills;
+        renderEntries();
+        renderSkills();
+      } catch (err) {
+        alert(err.message);
+        delBtn.disabled = false;
+      }
+    }
+  });
+
+  manualEntryForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const saveBtn = document.getElementById('btn-save-entry');
+    saveBtn.disabled = true;
+    try {
+      const res = await fetch('/api/resume/entries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          id: entryIdInput.value.trim(),
+          category: entryCategoryInput.value,
+          title: entryTitleInput.value.trim(),
+          organization: entryOrgInput.value.trim(),
+          period: entryPeriodInput.value.trim(),
+          details: entryDetailsInput.value.trim(),
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to save entry');
+      stateEntries = data.entries || [];
+      stateSkills = data.skills || stateSkills;
+      stateManualSkills = data.manual_skills || stateManualSkills;
+      closeEntryForm();
+      renderEntries();
+      renderSkills();
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      saveBtn.disabled = false;
+    }
+  });
+
+  // Initial client render for structured entries
+  renderEntries();
+
+  // Drag-and-drop PDF / TXT upload
   const dropArea = document.getElementById('dropzone-area');
   const dropLabel = document.getElementById('dropzone-label');
   const dropSub = document.getElementById('dropzone-sub');
-  const dropIcon = document.getElementById('dropzone-icon');
 
   ['dragenter', 'dragover'].forEach(eventName => {
     dropArea.addEventListener(eventName, (e) => {
@@ -164,18 +601,15 @@
   });
 
   dropArea.addEventListener('drop', (e) => {
-    const dt = e.dataTransfer;
-    const files = dt.files;
-    handleFileSelected(files);
+    handleFileSelected(e.dataTransfer.files);
   });
 
   async function handleFileSelected(files) {
     if (!files || files.length === 0) return;
     const file = files[0];
-    
-    dropLabel.textContent = `Uploading & parsing: ${file.name}...`;
-    dropSub.textContent = "Extracting text and technical competencies...";
-    dropIcon.textContent = "⏳";
+
+    dropLabel.textContent = `Parsing ${file.name}...`;
+    dropSub.textContent = 'Extracting text and merging skills...';
 
     const formData = new FormData();
     formData.append('file', file);
@@ -186,20 +620,17 @@
         headers: { 'X-Requested-With': 'XMLHttpRequest' },
         body: formData
       });
-
       const result = await response.json();
       if (response.ok && result.status === 'success') {
-        dropLabel.textContent = `Successfully parsed ${file.name}!`;
-        dropIcon.textContent = "✓";
+        dropLabel.textContent = `Imported ${file.name}`;
         window.location.reload();
       } else {
-        throw new Error(result.error || 'Failed to parse file.');
+        throw new Error(result.error || 'Failed to parse document.');
       }
     } catch (err) {
-      alert(`Upload error: ${err.message}`);
-      dropLabel.textContent = "Click to browse or drag & drop your resume file";
-      dropIcon.textContent = "⬆️";
-      dropSub.textContent = "Supports standard PDF and plain text formats up to 10MB";
+      alert(`Upload failed: ${err.message}`);
+      dropLabel.textContent = 'Click to select or drag and drop a resume file';
+      dropSub.textContent = 'In-memory PyPDF2 extraction · up to 10 MB';
     }
   }
 </script>

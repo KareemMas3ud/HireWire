@@ -35,7 +35,9 @@ backend/.env
 *.sqlite3
 backend/jobhunter.db
 
-# IDE & OS
+# IDE, Vercel & OS
+.vercel/
+site/.vercel/
 .vscode/
 .idea/
 .DS_Store

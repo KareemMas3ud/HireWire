@@ -5,16 +5,15 @@
 {% block content %}
 <div class="space-y-6">
 
-  <!-- Navigation Bar / Breadcrumb -->
-  <div class="flex items-center justify-between">
-    <a href="/" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white transition">
-      <span>←</span>
-      <span>Back to Dashboard</span>
+  <!-- Breadcrumb & Record Actions -->
+  <div class="flex items-center justify-between gap-4">
+    <a href="/" class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white transition">
+      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      <span>Back to Applications</span>
     </a>
     <div class="flex items-center gap-2">
-      <!-- Status Updater Form -->
       <form action="/application/{{ app.id }}/status" method="POST" class="inline">
-        <select name="status" onchange="this.form.submit()" class="bg-slate-900 border border-slate-700 text-xs rounded-xl px-3 py-1.5 text-slate-200 focus:outline-none focus:border-indigo-500 cursor-pointer">
+        <select name="status" onchange="this.form.submit()" class="hw-select text-xs px-3 py-1.5 cursor-pointer">
           <option value="Saved" {% if app.status == 'Saved' %}selected{% endif %}>Saved</option>
           <option value="Applied" {% if app.status == 'Applied' %}selected{% endif %}>Applied</option>
           <option value="Interviewing" {% if app.status == 'Interviewing' %}selected{% endif %}>Interviewing</option>
@@ -22,160 +21,144 @@
           <option value="Rejected" {% if app.status == 'Rejected' %}selected{% endif %}>Rejected</option>
         </select>
       </form>
-      <!-- Delete Action -->
-      <form action="/application/{{ app.id }}/delete" method="POST" onsubmit="return confirm('Are you sure you want to delete this application?');" class="inline">
-        <button type="submit" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 border border-rose-500/30 transition">
+      <form action="/application/{{ app.id }}/delete" method="POST" onsubmit="return confirm('Delete this application record?');" class="inline">
+        <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/12 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition">
           Delete
         </button>
       </form>
     </div>
   </div>
 
-  <!-- Role Overview Card -->
-  <div class="glass-card p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+  <!-- Role Overview Strip -->
+  <section class="hw-card p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
     <div class="flex items-start gap-4">
-      <div class="w-14 h-14 rounded-2xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-xl font-extrabold text-indigo-400 flex-shrink-0">
+      <div class="w-12 h-12 rounded-xl bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-center text-base font-bold text-indigo-300 shrink-0">
         {{ app.company_name[:2]|upper }}
       </div>
       <div class="space-y-1">
-        <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center gap-2.5 flex-wrap">
           <h1 class="text-xl font-bold text-white tracking-tight">{{ app.job_title }}</h1>
-          <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold {% if app.status == 'Saved' %}bg-slate-800 text-slate-300 border border-slate-700{% elif app.status == 'Applied' %}bg-blue-950 text-blue-300 border border-blue-500/30{% elif app.status == 'Interviewing' %}bg-amber-950 text-amber-300 border border-amber-500/30{% elif app.status == 'Offer' %}bg-emerald-950 text-emerald-300 border border-emerald-500/30{% else %}bg-rose-950 text-rose-300 border border-rose-500/30{% endif %}">
+          <span class="text-[11px] px-2.5 py-0.5 rounded-md font-semibold border {% if app.status == 'Saved' %}bg-slate-800/80 text-slate-300 border-white/10{% elif app.status == 'Applied' %}bg-indigo-500/15 text-indigo-300 border-indigo-500/30{% elif app.status == 'Interviewing' %}bg-amber-500/15 text-amber-300 border-amber-500/30{% elif app.status == 'Offer' %}bg-emerald-500/15 text-emerald-300 border-emerald-500/30{% else %}bg-rose-500/15 text-rose-300 border-rose-500/30{% endif %}">
             {{ app.status }}
           </span>
         </div>
-        <div class="flex items-center gap-3 text-xs text-slate-400">
-          <span class="font-medium text-slate-300">{{ app.company_name }}</span>
-          <span>•</span>
-          <span>Analyzed on {{ app.created_at|format_date }}</span>
+        <div class="flex flex-wrap items-center gap-2.5 text-xs text-slate-400">
+          <span class="font-medium text-slate-200">{{ app.company_name }}</span>
+          <span class="text-slate-600">·</span>
+          <span class="tabular-nums">Analyzed {{ app.created_at|format_date }}</span>
           {% if app.job_url %}
-            <span>•</span>
-            <a href="{{ app.job_url }}" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:text-indigo-300 flex items-center gap-1 font-medium">
-              <span>Original Job Post</span>
-              <span>↗</span>
+            <span class="text-slate-600">·</span>
+            <a href="{{ app.job_url }}" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:text-indigo-300 inline-flex items-center gap-1 font-medium">
+              <span>Original posting</span>
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
             </a>
           {% endif %}
         </div>
       </div>
     </div>
 
-    <!-- Match Score Badge -->
-    <div class="flex items-center gap-4 bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800 self-stretch md:self-auto justify-between md:justify-start">
-      <div class="text-right">
-        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Match Score</p>
-        <p class="text-xs font-medium {% if app.match_score >= 80 %}text-emerald-400{% elif app.match_score >= 60 %}text-amber-400{% else %}text-rose-400{% endif %}">
-          {% if app.match_score >= 80 %}High Match Fit{% elif app.match_score >= 60 %}Moderate Fit{% else %}Low Fit{% endif %}
+    <!-- Radial Match Score Gauge -->
+    {% set ring_circ = 175.93 %}
+    {% set ring_offset = ring_circ - (app.match_score / 100.0) * ring_circ %}
+    <div class="flex items-center gap-4 hw-inset px-4 py-3 rounded-xl self-stretch md:self-auto justify-between md:justify-start">
+      <div class="text-left md:text-right">
+        <p class="text-[11px] font-medium text-slate-400">Match score</p>
+        <p class="text-xs font-semibold {% if app.match_score >= 80 %}text-emerald-400{% elif app.match_score >= 60 %}text-amber-400{% else %}text-rose-400{% endif %}">
+          {% if app.match_score >= 80 %}High qualification fit{% elif app.match_score >= 60 %}Moderate fit{% else %}Low fit{% endif %}
         </p>
       </div>
-      <div class="w-12 h-12 rounded-xl flex items-center justify-center font-extrabold text-base {% if app.match_score >= 80 %}bg-emerald-950/80 text-emerald-400 border border-emerald-500/40{% elif app.match_score >= 60 %}bg-amber-950/80 text-amber-400 border border-amber-500/40{% else %}bg-rose-950/80 text-rose-400 border border-rose-500/40{% endif %}">
-        {{ app.match_score }}%
+      <div class="hw-ring-wrap">
+        <svg width="64" height="64" viewBox="0 0 64 64">
+          <circle class="hw-ring-bg" cx="32" cy="32" r="28"></circle>
+          <circle
+            class="hw-ring-fill"
+            cx="32"
+            cy="32"
+            r="28"
+            stroke="{% if app.match_score >= 80 %}#10B981{% elif app.match_score >= 60 %}#F59E0B{% else %}#F43F5E{% endif %}"
+            stroke-dasharray="{{ ring_circ }}"
+            stroke-dashoffset="{{ '%.2f'|format(ring_offset) }}"
+          ></circle>
+        </svg>
+        <span class="absolute text-sm font-bold text-white tabular-nums">{{ app.match_score }}%</span>
       </div>
     </div>
-  </div>
+  </section>
 
-  <!-- Two-Column Layout -->
+  <!-- Two-Column Workspace -->
   <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-    <!-- Left Column: Skills Diagnostics & Description (5 cols) -->
+    <!-- Left Column (5 cols): Skills Breakdown + Job Description -->
     <div class="lg:col-span-5 space-y-6">
-      
-      <!-- Skills Breakdown Card -->
-      <div class="glass-card p-5 space-y-4">
-        <h2 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
-          <span>🎯</span>
-          <span>AI Skills Gap Analysis</span>
-        </h2>
+      <section class="hw-card p-5 space-y-4">
+        <h2 class="text-sm font-semibold text-white">Skills gap analysis</h2>
 
-        <!-- Matched Skills -->
         <div class="space-y-2">
-          <span class="text-xs font-semibold text-emerald-400 flex items-center gap-1.5">
-            <span>✓</span>
-            <span>Matched Qualifications ({{ app.parsed_skills_matched|length }})</span>
-          </span>
+          <p class="text-xs font-medium text-emerald-400">Matched qualifications ({{ app.parsed_skills_matched|length }})</p>
           <div class="flex flex-wrap gap-1.5">
             {% for skill in app.parsed_skills_matched %}
-              <span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-950/50 text-emerald-300 border border-emerald-500/30">
-                ✓ {{ skill }}
+              <span class="px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+                {{ skill }}
               </span>
             {% else %}
-              <span class="text-xs text-slate-500 italic">No specific direct keywords matched</span>
+              <span class="text-xs text-slate-500 italic">No direct keyword matches recorded.</span>
             {% endfor %}
           </div>
         </div>
 
-        <div class="border-t border-slate-800/80 pt-3 space-y-2">
-          <!-- Missing Skills -->
-          <span class="text-xs font-semibold text-amber-400 flex items-center gap-1.5">
-            <span>+</span>
-            <span>Missing / Target Skill Gaps ({{ app.parsed_skills_missing|length }})</span>
-          </span>
+        <div class="border-t border-white/[0.08] pt-3.5 space-y-2">
+          <p class="text-xs font-medium text-amber-400">Missing or target skill gaps ({{ app.parsed_skills_missing|length }})</p>
           <div class="flex flex-wrap gap-1.5">
             {% for skill in app.parsed_skills_missing %}
-              <span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-950/50 text-amber-300 border border-amber-500/30">
+              <span class="px-2.5 py-1 rounded-md text-xs font-medium bg-amber-500/10 text-amber-300 border border-amber-500/25">
                 + {{ skill }}
               </span>
             {% else %}
-              <span class="text-xs text-slate-500 italic">No major skill gaps identified</span>
+              <span class="text-xs text-slate-500 italic">No major skill gaps identified.</span>
             {% endfor %}
           </div>
         </div>
-      </div>
+      </section>
 
-      <!-- Scraped Job Description Card -->
-      <div class="glass-card p-5 space-y-3">
-        <h2 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
-          <span>📋</span>
-          <span>Scraped Job Description</span>
-        </h2>
-        <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800 text-xs text-slate-300 leading-relaxed max-h-96 overflow-y-auto whitespace-pre-line font-sans select-text">
+      <section class="hw-card p-5 space-y-3">
+        <h2 class="text-sm font-semibold text-white">Job description</h2>
+        <div class="hw-inset p-4 rounded-lg text-xs text-slate-300 leading-relaxed max-h-96 overflow-y-auto whitespace-pre-line select-text">
           {{ app.job_description }}
         </div>
-      </div>
-
+      </section>
     </div>
 
-    <!-- Right Column: Tailored Cover Letter & Editor (7 cols) -->
+    <!-- Right Column (7 cols): Tailored Cover Letter Editor -->
     <div class="lg:col-span-7">
-      <div class="glass-card p-6 space-y-4">
-        
-        <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+      <section class="hw-card p-6 space-y-4">
+        <div class="flex items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
           <div>
-            <h2 class="text-sm font-bold text-white flex items-center gap-2">
-              <span>✍️</span>
-              <span>Tailored Cover Letter</span>
-            </h2>
-            <p class="text-xs text-slate-400">Generated by Gemini AI to address this specific role.</p>
+            <h2 class="text-sm font-semibold text-white">Tailored cover letter</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Edit directly below or copy straight into your application.</p>
           </div>
-          <div class="flex items-center gap-2">
-            <button id="btn-copy-cover" onclick="copyCoverLetter()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600/20 text-indigo-300 hover:bg-indigo-600 hover:text-white border border-indigo-500/30 transition">
-              <span id="copy-icon">📋</span>
-              <span id="copy-text">Copy Letter</span>
-            </button>
-          </div>
+          <button type="button" id="btn-copy-cover" onclick="copyCoverLetter()" class="hw-btn-secondary px-3 py-1.5 text-xs shrink-0">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+            <span id="copy-text">Copy letter</span>
+          </button>
         </div>
 
-        <!-- Cover Letter Edit Form -->
         <form action="/application/{{ app.id }}/update" method="POST" class="space-y-4">
-          <div class="relative">
-            <textarea 
-              name="cover_letter" 
-              id="cover-letter-text" 
-              rows="18" 
-              class="w-full bg-slate-950/70 border border-slate-800 rounded-xl p-4 text-xs sm:text-sm text-slate-200 leading-relaxed font-sans focus:outline-none focus:border-indigo-500 transition select-text"
-              placeholder="Your custom cover letter..."
-            >{{ app.cover_letter }}</textarea>
-          </div>
+          <textarea
+            name="cover_letter"
+            id="cover-letter-text"
+            rows="18"
+            class="w-full hw-inset rounded-lg p-4 text-xs sm:text-[13px] text-slate-200 leading-relaxed font-sans focus:border-indigo-500 transition select-text"
+            placeholder="Write or refine your cover letter..."
+          >{{ app.cover_letter }}</textarea>
 
-          <div class="flex items-center justify-between pt-2">
-            <span class="text-[11px] text-slate-500">Changes will be saved to your application record in SQLite.</span>
-            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/30 transition flex items-center gap-2">
-              <span>💾</span>
-              <span>Save Changes</span>
+          <div class="flex items-center justify-between gap-3 pt-1">
+            <span id="word-count" class="text-[11px] text-slate-500 tabular-nums">Saved locally in SQLite</span>
+            <button type="submit" class="hw-btn-primary px-4 py-2 text-xs">
+              <span>Save changes</span>
             </button>
           </div>
         </form>
-
-      </div>
+      </section>
     </div>
 
   </div>
@@ -183,23 +166,31 @@
 </div>
 
 <script>
+  const letterArea = document.getElementById('cover-letter-text');
+  const wordCountEl = document.getElementById('word-count');
+
+  function updateWordCount() {
+    if (!letterArea || !wordCountEl) return;
+    const words = letterArea.value.trim().split(/\s+/).filter(Boolean).length;
+    wordCountEl.textContent = `${words} words · saved locally in SQLite`;
+  }
+  if (letterArea) {
+    letterArea.addEventListener('input', updateWordCount);
+    updateWordCount();
+  }
+
   async function copyCoverLetter() {
-    const text = document.getElementById('cover-letter-text').value;
+    const text = letterArea.value;
     try {
       await navigator.clipboard.writeText(text);
-      const icon = document.getElementById('copy-icon');
       const label = document.getElementById('copy-text');
       const btn = document.getElementById('btn-copy-cover');
-
-      icon.textContent = '✓';
-      label.textContent = 'Copied!';
+      label.textContent = 'Copied';
       btn.classList.add('text-emerald-300', 'border-emerald-500/40');
-
       setTimeout(() => {
-        icon.textContent = '📋';
-        label.textContent = 'Copy Letter';
+        label.textContent = 'Copy letter';
         btn.classList.remove('text-emerald-300', 'border-emerald-500/40');
-      }, 2000);
+      }, 1800);
     } catch (err) {
       console.error('Copy failed:', err);
     }

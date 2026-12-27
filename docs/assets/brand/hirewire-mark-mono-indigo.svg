@@ -1,0 +1,8 @@
+<svg fill="#6366f1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title"><title>HireWire Logo</title>
+  <title id="title">HireWire — Interlock H Logo Concept</title>
+  <!-- 180-degree rotationally symmetric interlocking H: opposing Indigo and Emerald contact chevrons forming an engineered H -->
+  <g id="symbol">
+    <path fill="#6366f1" d="M44 24 H64 A12 12 0 0 1 76 36 V78 H144 L164 98 L144 118 H76 V220 A12 12 0 0 1 64 232 H44 A12 12 0 0 1 32 220 V36 A12 12 0 0 1 44 24 Z"/>
+    <path fill="#6366f1" d="M192 24 H212 A12 12 0 0 1 224 36 V220 A12 12 0 0 1 212 232 H192 A12 12 0 0 1 180 220 V178 H112 L92 158 L112 138 H180 V36 A12 12 0 0 1 192 24 Z"/>
+  </g>
+</svg>

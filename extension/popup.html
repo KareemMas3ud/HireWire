@@ -4,25 +4,27 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HireWire</title>
-  <!-- Tailwind CSS CDN -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" />
-  <!-- Linear / Raycast Style Design System -->
   <link rel="stylesheet" href="popup.css" />
 </head>
-<body class="bg-gray-950 text-slate-200 antialiased">
+<body>
   <div class="app-wrapper">
-    
+
     <!-- Header -->
     <header class="app-header">
       <div class="brand-section">
-        <img src="icon.png" alt="HireWire Logo" class="w-6 h-6 rounded-md border border-slate-700 shadow-sm object-cover" />
-        <div>
+        <img src="icon-48.png" alt="HireWire Logo" class="brand-icon" />
+        <div class="brand-text">
           <h1 class="brand-name">HireWire</h1>
+          <span class="brand-tag">v1.0</span>
         </div>
       </div>
-      <div class="flex items-center gap-2">
-        <button id="btn-show-developer" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition" title="About the Developer">
-          Dev Info
+
+      <div class="header-actions">
+        <button id="btn-show-settings" class="chip-btn" type="button" title="Server & Account Settings">
+          Settings
+        </button>
+        <button id="btn-show-developer" class="chip-btn" type="button" title="About Kareem Mas3ud">
+          Dev
         </button>
         <div id="status-badge" class="header-status">
           <span class="header-status-dot"></span>
@@ -31,227 +33,264 @@
       </div>
     </header>
 
-    <!-- Content Area -->
-    <main id="main-content" class="flex-1 flex flex-col justify-between">
-      
-      <!-- ================================================================ -->
-      <!-- 0. ONBOARDING STATE (Shown when no resume is configured)        -->
-      <!-- ================================================================ -->
-      <section id="state-onboarding" class="hidden flex flex-col gap-3">
-        <div class="surface-card space-y-2">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-mono px-2 py-0.5 rounded bg-amber-950/60 text-amber-300 border border-amber-500/20">Setup Required</span>
-          </div>
-          <h2 class="text-sm font-bold text-white tracking-tight">Configure Master Resume</h2>
-          <p class="text-xs text-slate-400 leading-relaxed">
-            Upload your resume (PDF or TXT) to activate automatic qualification matching and cover letter generation.
+    <!-- Main Multi-State Viewport -->
+    <main id="main-content" class="main-area">
+
+      <!-- 0A. AUTH / CONNECT STATE -->
+      <section id="state-auth" class="state-view hidden">
+        <div class="surface-card stack-xs">
+          <span class="status-pill pill-indigo">Account sign in</span>
+          <h2 class="card-heading">Connect your HireWire account</h2>
+          <p class="card-sub">
+            Sign in with your HireWire account to sync resumes, match scores, and your optional personal Gemini key (BYOK).
           </p>
         </div>
 
-        <div 
-          id="onboarding-dropzone" 
-          class="upload-dropzone flex flex-col items-center justify-center gap-2"
-        >
-          <input type="file" id="onboarding-file-input" accept=".pdf,.txt,.md" class="hidden" />
-          <div class="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-sm text-slate-300">
-            📄
+        <form id="auth-login-form" class="surface-card stack-sm">
+          <div class="field-group">
+            <label for="auth-email" class="micro-label">Email</label>
+            <input id="auth-email" type="email" class="ext-input" placeholder="you@example.com" required />
           </div>
-          <div class="space-y-0.5 text-center">
-            <p id="onboarding-label" class="text-xs font-semibold text-slate-200">
-              Upload Master Resume
-            </p>
-            <p id="onboarding-sub" class="text-[11px] text-slate-500 font-mono">
-              Click to select .PDF or .TXT
-            </p>
+          <div class="field-group">
+            <label for="auth-password" class="micro-label">Password</label>
+            <input id="auth-password" type="password" class="ext-input" placeholder="Your password" required />
           </div>
+          <p id="auth-error" class="inline-error hidden"></p>
+          <button id="btn-auth-submit" class="btn-primary" type="submit">
+            Sign in &amp; Connect
+          </button>
+        </form>
+
+        <div class="btn-row">
+          <button id="btn-auth-signup" class="btn-secondary flex-1" type="button">Create Account ↗</button>
+          <button id="btn-auth-settings" class="btn-secondary flex-1" type="button">Server / Token</button>
+        </div>
+      </section>
+
+      <!-- 0B. ONBOARDING STATE -->
+      <section id="state-onboarding" class="state-view hidden">
+        <div class="surface-card stack-sm">
+          <span class="status-pill pill-amber">Setup required</span>
+          <h2 class="card-heading">Configure Master Resume</h2>
+          <p class="card-sub">
+            Upload your resume (.PDF, .TXT, or .MD) to enable instant match scoring and tailored cover letters.
+          </p>
         </div>
 
-        <button id="btn-onboarding-select" class="btn-solid mt-1">
-          <span>Choose File to Import</span>
+        <div id="onboarding-dropzone" class="upload-dropzone" role="button" tabindex="0">
+          <input type="file" id="onboarding-file-input" accept=".pdf,.txt,.md" class="hidden" />
+          <div class="upload-icon-box">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+          </div>
+          <p id="onboarding-label" class="drop-title">Upload Master Resume</p>
+          <p id="onboarding-sub" class="drop-sub">Click or drop a .PDF, .TXT, or .MD file</p>
+        </div>
+
+        <button id="btn-onboarding-select" class="btn-primary" type="button">
+          Choose File to Import
         </button>
       </section>
 
-      <!-- ================================================================ -->
-      <!-- 1. IDLE STATE                                                    -->
-      <!-- ================================================================ -->
-      <section id="state-idle" class="flex flex-col gap-3">
-        <!-- Target Context -->
-        <div class="surface-card space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold font-mono">Target Page</span>
-            <span id="domain-badge" class="text-[11px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700 font-mono">detecting...</span>
+      <!-- 1. IDLE STATE -->
+      <section id="state-idle" class="state-view">
+        <div class="surface-card stack-xs">
+          <div class="row-between">
+            <span class="micro-label">Target page</span>
+            <span id="domain-badge" class="domain-chip">detecting...</span>
           </div>
-          <p id="page-title-preview" class="text-xs font-medium text-slate-200 truncate">Inspecting current tab...</p>
+          <p id="page-title-preview" class="page-preview">Inspecting active tab...</p>
         </div>
 
-        <!-- Master Resume Status Banner -->
-        <div class="surface-card flex items-center justify-between text-xs">
-          <div class="flex items-center gap-2">
-            <span class="text-emerald-400 text-sm">✓</span>
-            <div>
-              <p id="resume-profile-name" class="font-medium text-slate-200">Master Resume Active</p>
-              <p id="resume-skills-count" class="text-[11px] text-slate-400">Indexed profile</p>
+        <div class="surface-card row-between">
+          <div class="resume-meta">
+            <span class="check-dot" aria-hidden="true">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            </span>
+            <div class="resume-copy">
+              <p id="resume-profile-name" class="resume-title">Master Resume Active</p>
+              <p id="resume-skills-count" class="resume-sub">Indexed profile</p>
             </div>
           </div>
-          <button id="btn-replace-resume" class="text-[11px] text-slate-400 hover:text-white underline font-mono">
-            Replace
-          </button>
+          <button id="btn-replace-resume" class="link-btn" type="button">Replace</button>
         </div>
 
-        <!-- Primary Action -->
-        <button id="btn-analyze" class="btn-solid mt-1">
+        <div class="surface-card row-between compact-note">
+          <span id="ai-mode-note" class="note-copy">Heuristic Mode · Add your Gemini key in Web Settings</span>
+          <span id="server-mode-pill" class="domain-chip">Cloud</span>
+        </div>
+
+        <button id="btn-analyze" class="btn-primary" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           <span>Analyze Job Posting</span>
         </button>
 
-        <button id="btn-open-dashboard" class="btn-subdued">
-          <span>Open Web Dashboard ↗</span>
-        </button>
-      </section>
-
-      <!-- ================================================================ -->
-      <!-- 2. LOADING STATE                                                 -->
-      <!-- ================================================================ -->
-      <section id="state-loading" class="hidden flex flex-col items-center justify-center py-12 gap-4 text-center">
-        <div class="spin-indicator"></div>
-        <div class="space-y-1">
-          <h3 id="loading-step" class="text-xs font-semibold text-slate-200">Extracting job specifications...</h3>
-          <p class="text-[11px] text-slate-500">Matching qualifications with Master Resume</p>
+        <div class="btn-row">
+          <button id="btn-open-dashboard" class="btn-secondary flex-1" type="button">
+            <span>Dashboard</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+          </button>
+          <button id="btn-open-discover" class="btn-secondary flex-1" type="button">
+            <span>Discover Jobs</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+          </button>
         </div>
       </section>
 
-      <!-- ================================================================ -->
-      <!-- 3. RESULTS STATE                                                 -->
-      <!-- ================================================================ -->
-      <section id="state-results" class="hidden flex flex-col gap-3">
-        <!-- Header & Radial Score -->
-        <div class="surface-card flex items-center justify-between">
-          <div class="pr-2 space-y-1 flex-1">
-            <span id="result-match-badge" class="badge-pill"></span>
-            <h2 id="result-job-title" class="text-xs font-bold text-white truncate">Job Title</h2>
-            <p id="result-company" class="text-[11px] text-slate-400">Company</p>
+      <!-- 2. LOADING STATE -->
+      <section id="state-loading" class="state-view loading-view hidden">
+        <div class="spin-indicator"></div>
+        <div class="loading-copy">
+          <h3 id="loading-step" class="card-heading">Extracting job specifications...</h3>
+          <p class="card-sub">Scoring alignment against your Master Resume</p>
+        </div>
+      </section>
+
+      <!-- 3. RESULTS STATE -->
+      <section id="state-results" class="state-view hidden">
+        <div class="surface-card row-between gap-md">
+          <div class="result-meta">
+            <span id="result-match-badge" class="badge-pill badge-matched">High Match</span>
+            <h2 id="result-job-title" class="result-title">Position Title</h2>
+            <p id="result-company" class="result-company">Company</p>
           </div>
-          <div class="score-circle-minimal">
-            <svg width="68" height="68" viewBox="0 0 68 68">
-              <circle class="ring-bg" cx="34" cy="34" r="30"></circle>
-              <circle id="score-ring" class="ring-fill" cx="34" cy="34" r="30"></circle>
+          <div class="score-circle">
+            <svg width="64" height="64" viewBox="0 0 64 64">
+              <circle class="ring-bg" cx="32" cy="32" r="28"></circle>
+              <circle id="score-ring" class="ring-fill" cx="32" cy="32" r="28"></circle>
             </svg>
             <span id="result-score-number" class="score-label">0%</span>
           </div>
         </div>
 
-        <!-- Skills Breakdown -->
-        <div class="surface-card space-y-2">
+        <div class="surface-card stack-sm">
           <div>
-            <span class="text-[10px] font-mono text-slate-500 uppercase tracking-wider block mb-1">Matched Qualifications</span>
-            <div id="matched-skills-container" class="flex flex-wrap gap-1"></div>
+            <span class="micro-label block-mb">Matched qualifications</span>
+            <div id="matched-skills-container" class="pill-wrap"></div>
           </div>
-          <div class="pt-1 border-t border-white/5">
-            <span class="text-[10px] font-mono text-slate-500 uppercase tracking-wider block mb-1">Missing / Focus Skills</span>
-            <div id="missing-skills-container" class="flex flex-wrap gap-1"></div>
+          <div class="divider-top">
+            <span class="micro-label block-mb">Target skill gaps</span>
+            <div id="missing-skills-container" class="pill-wrap"></div>
           </div>
         </div>
 
-        <!-- Cover Letter -->
-        <div class="surface-card space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-[10px] font-mono text-slate-500 uppercase tracking-wider">Tailored Cover Letter</span>
-            <button id="btn-copy-letter" class="text-[11px] text-slate-300 hover:text-white font-medium flex items-center gap-1 transition">
-              <span id="copy-icon">📋</span>
+        <div class="surface-card stack-xs">
+          <div class="row-between">
+            <span class="micro-label">Tailored cover letter</span>
+            <button id="btn-copy-letter" class="copy-btn" type="button">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
               <span id="copy-text">Copy</span>
             </button>
           </div>
           <div id="result-cover-letter" class="cover-letter-box"></div>
         </div>
 
-        <!-- Actions -->
-        <div class="flex gap-2">
-          <button id="btn-results-dashboard" class="btn-solid flex-1 text-xs py-2">
-            <span>Open in Dashboard ↗</span>
+        <div class="btn-row">
+          <button id="btn-results-dashboard" class="btn-primary flex-1" type="button">
+            <span>Open in Dashboard</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
           </button>
-          <button id="btn-reset" class="btn-subdued w-24 text-xs py-2">
-            <span>← Back</span>
+          <button id="btn-reset" class="btn-secondary btn-compact" type="button">
+            Back
           </button>
         </div>
       </section>
 
-      <!-- ================================================================ -->
-      <!-- 4. DEVELOPER INFO STATE                                          -->
-      <!-- ================================================================ -->
-      <section id="state-developer" class="hidden flex flex-col gap-3">
-        <div class="surface-card p-4 space-y-3 text-center">
-          
-          <!-- Avatar & Title -->
-          <div class="flex flex-col items-center gap-2">
-            <div class="relative">
-              <img 
-                src="DSC_72971.jpg" 
-                alt="Kareem Mas3ud" 
-                class="w-16 h-16 rounded-full object-cover border border-white/20 ring-4 ring-slate-800/80 shadow-lg"
-              />
-              <span class="absolute bottom-0 right-0 w-4 h-4 rounded-full bg-emerald-500 border-2 border-gray-950" title="Active Developer"></span>
-            </div>
+      <!-- 4. SETTINGS STATE (Cloud/Local Server Toggle + API Token) -->
+      <section id="state-settings" class="state-view hidden">
+        <div class="surface-card stack-sm">
+          <div class="row-between">
+            <h2 class="card-heading">Server &amp; Account</h2>
+            <span class="micro-label">BYOK Ready</span>
+          </div>
+
+          <div class="preset-row">
+            <button id="btn-preset-cloud" type="button" class="preset-btn">Cloud (Production)</button>
+            <button id="btn-preset-local" type="button" class="preset-btn">Local (127.0.0.1)</button>
+          </div>
+
+          <div class="field-group">
+            <label for="settings-server-url" class="micro-label">Server URL</label>
+            <input id="settings-server-url" type="url" class="ext-input" placeholder="https://hirewire.kareemmas3ud.me" />
+          </div>
+
+          <div class="field-group">
+            <label for="settings-api-token" class="micro-label">Personal API Token</label>
+            <input id="settings-api-token" type="password" class="ext-input" placeholder="hw_... (copy from Web Account Settings)" />
+          </div>
+
+          <p class="card-sub">
+            Gemini API keys are managed per account in Web Settings (BYOK). Without a key, HireWire runs free in Heuristic Mode.
+          </p>
+
+          <p id="settings-feedback" class="inline-success hidden"></p>
+
+          <button id="btn-save-settings" class="btn-primary" type="button">
+            Save &amp; Reconnect
+          </button>
+
+          <div class="btn-row">
+            <button id="btn-settings-signout" class="btn-secondary flex-1" type="button">Sign out</button>
+            <button id="btn-settings-back" class="btn-secondary flex-1" type="button">Back</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. DEVELOPER INFO STATE -->
+      <section id="state-developer" class="state-view hidden">
+        <div class="surface-card dev-card">
+          <div class="dev-header">
+            <img src="DSC_72971.jpg" alt="Kareem Mas3ud" class="dev-avatar" />
             <div>
-              <h2 class="text-sm font-bold text-white tracking-tight">Kareem Mas3ud</h2>
-              <p class="text-[11px] font-medium text-slate-400">Electrical & Communications Engineer</p>
-              <p class="text-[10.5px] text-indigo-400 font-mono">AI & Full-Stack Developer</p>
+              <h2 class="dev-name">Kareem Mas3ud</h2>
+              <p class="dev-role">Electrical &amp; Communications Engineer</p>
+              <p class="dev-subrole">AI &amp; Full-Stack Developer</p>
             </div>
           </div>
 
-          <!-- Academic & Leadership Badges -->
-          <div class="flex flex-wrap items-center justify-center gap-1.5 pt-1">
-            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
-              BUE & LSBU Dual Degree
-            </span>
-            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
-              Vice Chair, IEEE BUE
-            </span>
-            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
-              COP31 UNDP Fellow
-            </span>
+          <div class="pill-wrap">
+            <span class="dev-badge">BUE &amp; LSBU Dual Degree</span>
+            <span class="dev-badge">Vice Chair, IEEE BUE</span>
+            <span class="dev-badge">COP31 UNDP Fellow</span>
           </div>
 
-          <!-- Bio -->
-          <p class="text-[11.5px] text-slate-300 leading-relaxed text-left bg-slate-900/60 p-3 rounded-lg border border-white/5">
+          <p class="dev-bio">
             Passionate about architecting AI-driven systems, scalable real-time dashboards, and bridging hardware with intelligent software solutions.
           </p>
 
-          <!-- Contact / Social Controls -->
-          <div class="grid grid-cols-2 gap-2 pt-1">
-            <button id="btn-dev-linkedin" class="btn-subdued text-xs py-1.5">
-              <span>LinkedIn ↗</span>
-            </button>
-            <a href="mailto:kareemmas3ud@ieee.org" class="btn-subdued text-xs py-1.5 flex items-center justify-center">
-              <span>Email ✉</span>
-            </a>
-          </div>
+          <button id="btn-dev-portfolio" class="btn-primary" type="button">
+            <span>Portfolio · kareemmas3ud.me</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+          </button>
 
+          <div class="btn-row">
+            <button id="btn-dev-linkedin" class="btn-secondary flex-1" type="button">LinkedIn</button>
+            <a href="mailto:kareemmas3ud@ieee.org" class="btn-secondary flex-1">Email</a>
+          </div>
         </div>
 
-        <button id="btn-developer-back" class="btn-solid">
-          <span>← Back to Workspace</span>
+        <button id="btn-developer-back" class="btn-secondary" type="button">
+          Back to workspace
         </button>
       </section>
 
-      <!-- ================================================================ -->
-      <!-- 5. ERROR STATE                                                   -->
-      <!-- ================================================================ -->
-      <section id="state-error" class="hidden flex flex-col gap-3 py-6 text-center">
-        <div class="surface-card border-rose-500/20 bg-rose-950/20 py-5 px-4 space-y-1.5">
-          <span class="text-lg">⚠️</span>
-          <h3 class="text-xs font-semibold text-rose-300">Analysis Failed</h3>
-          <p id="error-message-text" class="text-[11px] text-slate-400 leading-relaxed"></p>
+      <!-- 6. ERROR STATE -->
+      <section id="state-error" class="state-view hidden">
+        <div class="surface-card error-card">
+          <h3 class="error-title">Analysis could not complete</h3>
+          <p id="error-message-text" class="card-sub"></p>
         </div>
-        <button id="btn-error-retry" class="btn-solid">
-          <span>Try Again</span>
-        </button>
+        <div class="btn-row">
+          <button id="btn-error-retry" class="btn-primary flex-1" type="button">Try again</button>
+          <button id="btn-error-settings" class="btn-secondary btn-compact" type="button">Settings</button>
+        </div>
       </section>
 
     </main>
 
-    <!-- Minimalist Footer -->
-    <footer class="pt-2 flex items-center justify-between text-[10px] font-mono text-slate-500 border-t border-white/5">
-      <span>HireWire</span>
-      <button id="btn-footer-dev" class="hover:text-slate-300 transition">Kareem Mas3ud ↗</button>
+    <!-- Footer with Direct Developer Attribution & Portfolio Link -->
+    <footer class="app-footer">
+      <button id="btn-footer-dev" class="footer-link" type="button">Built by Kareem Mas3ud</button>
+      <button id="btn-footer-portfolio" class="footer-portfolio" type="button">kareemmas3ud.me ↗</button>
     </footer>
 
   </div>

@@ -3,11 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#090D16" />
   <title>{% block title %}Dashboard • HireWire{% endblock %}</title>
+  <!-- Production Favicon Kit (Interlock H) -->
+  <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" sizes="48x48" />
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml" />
+  <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png" sizes="32x32" />
   <!-- Google Fonts: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -20,99 +25,87 @@
           },
           colors: {
             brand: {
-              dark: '#090d16',
+              dark: '#090D16',
               card: '#111827',
               border: 'rgba(255, 255, 255, 0.08)',
-              indigo: '#6366f1',
-              violet: '#8b5cf6',
-              emerald: '#10b981',
-              amber: '#f59e0b',
-              rose: '#f43f5e',
+              indigo: '#6366F1',
+              emerald: '#10B981',
+              emeraldDeep: '#059669',
+              amber: '#F59E0B',
+              rose: '#F43F5E',
             }
           }
         }
       }
     }
   </script>
-  <style>
-    body {
-      background-color: #090d16;
-      color: #f8fafc;
-      font-family: 'Inter', sans-serif;
-    }
-    .glass-nav {
-      background: rgba(17, 24, 39, 0.75);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
-    .glass-card {
-      background: rgba(17, 24, 39, 0.65);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 14px;
-      transition: all 0.2s ease-in-out;
-    }
-    .glass-card:hover {
-      border-color: rgba(99, 102, 241, 0.3);
-    }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 4px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.25); }
-  </style>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
   {% block extra_head %}{% endblock %}
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
 
   <!-- Top Navigation Bar -->
-  <nav class="sticky top-0 z-50 glass-nav">
+  <nav class="sticky top-0 z-40 hw-nav">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-between h-16">
-        
-        <!-- Brand Logo & Badge -->
-        <div class="flex items-center gap-3">
-          <a href="/" class="flex items-center gap-2.5 group">
-            <img src="{{ url_for('static', filename='icon.png') }}" alt="HireWire Logo" class="w-9 h-9 rounded-xl object-cover shadow-lg shadow-indigo-500/25 group-hover:scale-105 transition duration-200" />
-            <div>
-              <span class="text-base font-bold tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-300 bg-clip-text text-transparent">HireWire</span>
-              <span class="hidden sm:inline-block ml-2 text-[10px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-full bg-indigo-950/80 text-indigo-400 border border-indigo-500/30">CS50x Final Project</span>
-            </div>
-          </a>
-        </div>
+      <div class="flex items-center justify-between h-16 gap-3">
 
-        <!-- Navigation Links -->
-        <div class="hidden md:flex items-center gap-1">
-          <a href="/" class="px-3 py-2 rounded-lg text-sm font-medium transition {% if active_page == 'dashboard' %}bg-indigo-600/15 text-indigo-400 border border-indigo-500/20{% else %}text-slate-300 hover:text-white hover:bg-slate-800/50{% endif %}">
-            Dashboard
+        <!-- Brand Lockup (Interlock H) -->
+        <a href="/" class="flex items-center gap-2.5 group shrink-0">
+          <span class="w-9 h-9 rounded-[10px] bg-[#0F172A] border border-white/10 flex items-center justify-center shadow-sm group-hover:border-indigo-400/50 transition">
+            <img src="{{ url_for('static', filename='icon.svg') }}" alt="HireWire Interlock H logo" class="w-6 h-6" />
+          </span>
+          <span class="flex items-center gap-2">
+            <span class="text-[15px] font-bold tracking-tight text-slate-50">HireWire</span>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-wide bg-indigo-500/10 text-indigo-300 border border-indigo-500/25">CS50x</span>
+          </span>
+        </a>
+
+        <!-- Primary Navigation Links -->
+        <div class="flex items-center gap-1 overflow-x-auto">
+          <a href="/" class="px-3 py-1.5 rounded-lg text-xs sm:text-[13px] font-medium transition whitespace-nowrap {% if active_page == 'dashboard' %}bg-white/[0.08] text-white border border-white/10{% else %}text-slate-400 hover:text-white hover:bg-white/[0.04] border border-transparent{% endif %}">
+            Applications
           </a>
-          <a href="/resume" class="px-3 py-2 rounded-lg text-sm font-medium transition {% if active_page == 'resume' %}bg-indigo-600/15 text-indigo-400 border border-indigo-500/20{% else %}text-slate-300 hover:text-white hover:bg-slate-800/50{% endif %}">
+          <a href="/discover" class="px-3 py-1.5 rounded-lg text-xs sm:text-[13px] font-medium transition whitespace-nowrap inline-flex items-center gap-1.5 {% if active_page == 'discover' %}bg-white/[0.08] text-white border border-white/10{% else %}text-slate-400 hover:text-white hover:bg-white/[0.04] border border-transparent{% endif %}">
+            <svg class="w-3.5 h-3.5 {% if active_page == 'discover' %}text-emerald-400{% else %}text-slate-400{% endif %}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <span>Discover Jobs</span>
+          </a>
+          <a href="/resume" class="px-3 py-1.5 rounded-lg text-xs sm:text-[13px] font-medium transition whitespace-nowrap {% if active_page == 'resume' %}bg-white/[0.08] text-white border border-white/10{% else %}text-slate-400 hover:text-white hover:bg-white/[0.04] border border-transparent{% endif %}">
             Master Resume
           </a>
-          <button onclick="toggleExtensionGuide()" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/50 transition flex items-center gap-1.5">
-            <span>Chrome Extension</span>
+          <button type="button" onclick="toggleExtensionGuide()" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium text-slate-400 hover:text-white hover:bg-white/[0.04] transition whitespace-nowrap">
+            <span>Extension</span>
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
           </button>
         </div>
 
-        <!-- User & System Status -->
-        <div class="flex items-center gap-3">
-          <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/80 border border-slate-800 text-xs text-slate-300 font-medium">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-sm shadow-emerald-400"></span>
-            <span>Gemini AI Active</span>
-          </div>
+        <!-- Right Controls: AI Mode Pill, Dev Info & Account/Settings -->
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- BYOK / Heuristic Mode Indicator -->
+          <button
+            type="button"
+            id="nav-ai-mode-pill"
+            onclick="openAccountModal('ai')"
+            title="Configure your personal Gemini API key (BYOK)"
+            class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition {% if has_gemini_key %}bg-emerald-500/10 text-emerald-300 border-emerald-500/25 hover:bg-emerald-500/20{% else %}bg-slate-900/80 text-slate-300 border-white/10 hover:border-indigo-400/40 hover:text-white{% endif %}"
+          >
+            <span class="w-1.5 h-1.5 rounded-full {% if has_gemini_key %}bg-emerald-400{% else %}bg-amber-400{% endif %}"></span>
+            <span id="nav-ai-mode-text">{% if has_gemini_key %}Gemini BYOK Active{% else %}Heuristic Mode · Add Gemini Key{% endif %}</span>
+          </button>
 
-          <!-- Dynamic User Profile Trigger -->
-          <button onclick="toggleProfileModal()" class="flex items-center gap-2.5 pl-2 group text-left focus:outline-none" title="Click to edit profile">
-            <div class="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-indigo-300 group-hover:border-indigo-500 transition">
+          <button type="button" onclick="toggleDeveloperModal()" class="hidden xl:inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800/80 border border-white/[0.08] text-xs font-medium text-slate-300 hover:text-white transition" title="About the developer">
+            <img src="{{ url_for('static', filename='developer.jpg') }}" alt="Kareem Mas3ud" class="w-4 h-4 rounded-full object-cover" />
+            <span>Dev Info</span>
+          </button>
+
+          <button type="button" onclick="openAccountModal('profile')" class="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-lg hover:bg-white/[0.05] border border-transparent hover:border-white/[0.08] group text-left transition" title="Account, AI Key & Extension Settings">
+            <div class="w-7 h-7 rounded-full bg-indigo-500/15 border border-indigo-400/35 flex items-center justify-center text-[11px] font-bold text-indigo-300">
               {{ user_initials }}
             </div>
             <div class="hidden lg:block">
-              <p class="text-xs font-semibold text-slate-200 leading-none group-hover:text-white transition">
-                {{ current_user.full_name if current_user and current_user.full_name else 'Candidate Profile' }}
+              <p class="text-xs font-semibold text-slate-100 leading-tight">
+                {{ current_user.full_name if current_user and current_user.full_name else 'Account' }}
               </p>
-              <p class="text-[10px] text-slate-400 leading-tight">Edit Profile ✎</p>
+              <p class="text-[10px] text-slate-400 leading-tight">Settings &amp; AI key</p>
             </div>
           </button>
         </div>
@@ -126,123 +119,427 @@
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
         {% for category, message in messages %}
-          <div class="mb-4 flex items-center justify-between p-3.5 rounded-xl text-xs font-medium border {% if category == 'success' %}bg-emerald-950/60 border-emerald-500/30 text-emerald-300{% elif category == 'error' %}bg-rose-950/60 border-rose-500/30 text-rose-300{% else %}bg-indigo-950/60 border-indigo-500/30 text-indigo-300{% endif %}">
-            <div class="flex items-center gap-2">
-              <span>{% if category == 'success' %}✓{% elif category == 'error' %}⚠️{% else %}ℹ️{% endif %}</span>
-              <span>{{ message }}</span>
-            </div>
-            <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-white">&times;</button>
+          <div class="mb-4 flex items-center justify-between px-4 py-3 rounded-lg text-xs font-medium border {% if category == 'success' %}bg-emerald-950/60 border-emerald-500/30 text-emerald-200{% elif category == 'error' %}bg-rose-950/60 border-rose-500/30 text-rose-200{% else %}bg-indigo-950/60 border-indigo-500/30 text-indigo-200{% endif %}">
+            <span>{{ message }}</span>
+            <button type="button" onclick="this.parentElement.remove()" class="text-slate-400 hover:text-white ml-4" aria-label="Dismiss">&times;</button>
           </div>
         {% endfor %}
       {% endif %}
     {% endwith %}
   </div>
 
-  <!-- Page Body -->
-  <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-6">
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-5">
     {% block content %}{% endblock %}
   </main>
 
-  <!-- Edit Profile Modal -->
-  <div id="profile-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-    <div class="glass-card max-w-md w-full p-6 space-y-4 relative border-slate-700 shadow-2xl">
-      <button onclick="toggleProfileModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg">&times;</button>
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-sm text-indigo-300 font-bold">
-          {{ user_initials }}
-        </div>
-        <div>
-          <h3 class="text-base font-bold text-white">Edit Candidate Profile</h3>
-          <p class="text-xs text-slate-400">Update your identity across cover letters and dashboard</p>
-        </div>
+  <!-- Global Footer with Prominent Developer Attribution -->
+  <footer class="border-t border-white/[0.08] bg-[#070A12]/80 mt-14">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col md:flex-row items-center justify-between gap-4">
+
+      <!-- Left: Product Identity -->
+      <div class="flex items-center gap-3 text-xs text-slate-400">
+        <img src="{{ url_for('static', filename='icon.svg') }}" alt="HireWire mark" class="w-5 h-5" />
+        <span class="font-semibold text-slate-200">HireWire</span>
+        <span class="text-slate-600">/</span>
+        <span>Harvard CS50x Final Project · Flask, SQLite, BYOK Gemini AI &amp; Manifest V3</span>
       </div>
 
-      <form action="/profile/update" method="POST" class="space-y-4 pt-2">
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">Full Name</label>
-          <input 
-            type="text" 
-            name="full_name" 
-            value="{{ current_user.full_name if current_user else '' }}" 
-            class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 transition"
-            placeholder="e.g. Alex Mercer"
-            required 
-          />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">Email Address</label>
-          <input 
-            type="email" 
-            name="email" 
-            value="{{ current_user.email if current_user else '' }}" 
-            class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 transition"
-            placeholder="e.g. candidate@example.com"
-          />
-        </div>
+      <!-- Right: Prominent Developer Attribution & Portfolio Link -->
+      <div class="flex flex-wrap items-center justify-center gap-3 text-xs">
+        <button type="button" onclick="toggleDeveloperModal()" class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-white/[0.08] text-slate-200 hover:text-white transition">
+          <img src="{{ url_for('static', filename='developer.jpg') }}" alt="Kareem Mas3ud" class="w-5 h-5 rounded-full object-cover border border-white/15" />
+          <span class="font-medium">Built by <strong class="font-semibold text-white">Kareem Mas3ud</strong></span>
+        </button>
 
-        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
-          <button type="button" onclick="toggleProfileModal()" class="px-3.5 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-medium hover:bg-slate-700 transition">Cancel</button>
-          <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/30 transition">Save Changes</button>
-        </div>
-      </form>
-    </div>
-  </div>
+        <a href="https://kareemmas3ud.me/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 hover:text-indigo-200 border border-indigo-500/30 font-semibold transition">
+          <span>kareemmas3ud.me</span>
+          <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+        </a>
 
-  <!-- Chrome Extension Guide Modal -->
-  <div id="extension-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-    <div class="glass-card max-w-lg w-full p-6 space-y-4 relative border-slate-700 shadow-2xl">
-      <button onclick="toggleExtensionGuide()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg">&times;</button>
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-xl">🧩</div>
-        <div>
-          <h3 class="text-base font-bold text-white">HireWire Chrome Extension</h3>
-          <p class="text-xs text-slate-400">Scrape LinkedIn jobs & generate cover letters in 1 click</p>
-        </div>
+        <a href="https://www.linkedin.com/in/kareemmasoud" target="_blank" rel="noopener noreferrer" class="text-slate-400 hover:text-slate-200 transition font-medium">
+          LinkedIn
+        </a>
+        <a href="https://github.com/KareemMas3ud/HireWire" target="_blank" rel="noopener noreferrer" class="text-slate-400 hover:text-slate-200 transition font-medium">
+          GitHub
+        </a>
       </div>
-      <div class="space-y-3 text-xs text-slate-300">
-        <div class="p-3 rounded-lg bg-slate-900/60 border border-slate-800 flex gap-3">
-          <span class="font-bold text-indigo-400">1</span>
-          <p>Open Chrome and go to <code class="text-indigo-300 font-mono">chrome://extensions/</code></p>
-        </div>
-        <div class="p-3 rounded-lg bg-slate-900/60 border border-slate-800 flex gap-3">
-          <span class="font-bold text-indigo-400">2</span>
-          <p>Enable <strong>Developer mode</strong> in the top-right corner.</p>
-        </div>
-        <div class="p-3 rounded-lg bg-slate-900/60 border border-slate-800 flex gap-3">
-          <span class="font-bold text-indigo-400">3</span>
-          <p>Click <strong>Load unpacked</strong> and select the <code class="text-indigo-300 font-mono">extension/</code> directory.</p>
-        </div>
-        <div class="p-3 rounded-lg bg-slate-900/60 border border-slate-800 flex gap-3">
-          <span class="font-bold text-indigo-400">4</span>
-          <p>Open any LinkedIn job listing and click the <strong>HireWire</strong> icon!</p>
-        </div>
-      </div>
-      <div class="pt-2 flex justify-end">
-        <button onclick="toggleExtensionGuide()" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-500 transition">Got it</button>
-      </div>
-    </div>
-  </div>
 
-  <!-- Footer -->
-  <footer class="border-t border-slate-800/80 py-6 mt-12 text-center text-xs text-slate-500">
-    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-      <p>HireWire • Harvard CS50x Final Project</p>
-      <div class="flex items-center gap-4">
-        <span class="text-slate-400">Built with Flask, SQLite, Manifest V3 & Google Gemini</span>
-      </div>
     </div>
   </footer>
 
+  <!-- Account, BYOK Gemini AI Key & Extension Settings Modal -->
+  <div id="profile-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="hw-card max-w-lg w-full p-6 space-y-5 relative border-white/15 shadow-2xl bg-[#111827] max-h-[92vh] overflow-y-auto">
+      <button type="button" onclick="toggleProfileModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg leading-none" aria-label="Close">&times;</button>
+
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-indigo-500/15 border border-indigo-400/35 flex items-center justify-center text-sm text-indigo-300 font-bold">
+          {{ user_initials }}
+        </div>
+        <div>
+          <h3 class="text-base font-semibold text-white">Account &amp; AI Settings</h3>
+          <p class="text-xs text-slate-400">Manage your profile, personal BYOK Gemini key, and Chrome Extension token.</p>
+        </div>
+      </div>
+
+      <!-- Modal Tabs -->
+      <div class="flex items-center gap-1.5 border-b border-white/[0.08] pb-3">
+        <button type="button" data-acct-tab="profile" onclick="switchAccountTab('profile')" class="acct-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/15 text-indigo-200 border border-indigo-500/35">
+          Profile
+        </button>
+        <button type="button" data-acct-tab="ai" onclick="switchAccountTab('ai')" class="acct-tab px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white border border-transparent">
+          AI Key (BYOK)
+        </button>
+        <button type="button" data-acct-tab="extension" onclick="switchAccountTab('extension')" class="acct-tab px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white border border-transparent">
+          Extension Token
+        </button>
+      </div>
+
+      <!-- Tab 1: Profile & Sign Out -->
+      <div id="acct-panel-profile" class="space-y-4">
+        <form action="/profile/update" method="POST" class="space-y-4">
+          <div>
+            <label for="profile-full-name" class="block text-xs font-medium text-slate-300 mb-1.5">Full name</label>
+            <input
+              id="profile-full-name"
+              type="text"
+              name="full_name"
+              value="{{ current_user.full_name if current_user else '' }}"
+              class="w-full hw-inset rounded-lg px-3.5 py-2 text-xs text-white focus:border-indigo-500 transition"
+              required
+            />
+          </div>
+          <div>
+            <label for="profile-email" class="block text-xs font-medium text-slate-300 mb-1.5">Email address</label>
+            <input
+              id="profile-email"
+              type="email"
+              name="email"
+              value="{{ current_user.email if current_user else '' }}"
+              class="w-full hw-inset rounded-lg px-3.5 py-2 text-xs text-white focus:border-indigo-500 transition"
+            />
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-3 border-t border-white/[0.08]">
+            <a href="/logout" class="px-3 py-2 rounded-lg text-xs font-medium bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/25 transition">
+              Sign out
+            </a>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="toggleProfileModal()" class="hw-btn-secondary px-3.5 py-2 text-xs">Cancel</button>
+              <button type="submit" class="hw-btn-primary px-4 py-2 text-xs">Save profile</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Tab 2: BYOK Personal Gemini API Key -->
+      <div id="acct-panel-ai" class="hidden space-y-4">
+        <div class="rounded-xl hw-inset p-3.5 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-white">Bring Your Own Gemini Key</span>
+            <span id="byok-status-badge" class="px-2 py-0.5 rounded-md text-[11px] font-semibold border {% if has_gemini_key %}bg-emerald-500/15 text-emerald-300 border-emerald-500/30{% else %}bg-amber-500/10 text-amber-300 border-amber-500/25{% endif %}">
+              {% if has_gemini_key %}Active ({{ masked_gemini_key }}){% else %}Heuristic Mode{% endif %}
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            Your key is encrypted at rest and used exclusively for your account. Leave empty to run free in deterministic Heuristic Mode.
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:text-indigo-300 font-medium">Get a free key at Google AI Studio &nearr;</a>
+          </p>
+        </div>
+
+        <div class="space-y-2">
+          <label for="byok-gemini-input" class="block text-xs font-medium text-slate-300">Personal Gemini API key</label>
+          <input
+            id="byok-gemini-input"
+            type="password"
+            placeholder="AIzaSy..."
+            autocomplete="off"
+            class="w-full hw-inset rounded-lg px-3.5 py-2 text-xs font-mono text-white placeholder-slate-500 focus:border-indigo-500 transition"
+          />
+          <p id="byok-feedback" class="hidden text-[11px] font-medium"></p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/[0.08]">
+          <button type="button" id="btn-clear-key" onclick="clearByokKey()" class="px-3 py-2 rounded-lg text-xs font-medium bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/25 transition">
+            Clear key
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-test-key" onclick="testByokKey()" class="hw-btn-secondary px-3.5 py-2 text-xs">Test key</button>
+            <button type="button" id="btn-save-key" onclick="saveByokKey()" class="hw-btn-primary px-4 py-2 text-xs">Save key</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Chrome Extension API Token -->
+      <div id="acct-panel-extension" class="hidden space-y-4">
+        <div class="rounded-xl hw-inset p-3.5 space-y-2">
+          <span class="text-xs font-semibold text-white">Connect the Chrome Extension</span>
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            Sign in inside the Chrome Extension popup with your email &amp; password, or paste this personal token under Extension Settings.
+          </p>
+          <div class="flex items-center gap-2 pt-1">
+            <input
+              id="ext-token-display"
+              type="text"
+              readonly
+              value="{{ masked_api_token or 'Click Reveal to load token' }}"
+              class="flex-1 bg-[#090D16] border border-white/10 rounded-lg px-3 py-2 text-xs font-mono text-slate-200"
+            />
+            <button type="button" onclick="copyExtensionToken()" id="btn-copy-ext-token" class="hw-btn-primary px-3 py-2 text-xs shrink-0">
+              Copy token
+            </button>
+          </div>
+          <p id="ext-token-feedback" class="hidden text-[11px] font-medium text-emerald-300"></p>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-white/[0.08]">
+          <button type="button" onclick="rotateExtensionToken()" class="hw-btn-secondary px-3 py-1.5 text-xs">
+            Regenerate token
+          </button>
+          <button type="button" onclick="toggleProfileModal()" class="hw-btn-secondary px-3.5 py-1.5 text-xs">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Developer Profile Modal (Verified Developer Info + kareemmas3ud.me) -->
+  <div id="developer-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="hw-card max-w-md w-full p-6 space-y-5 relative border-white/15 shadow-2xl bg-[#111827]">
+      <button type="button" onclick="toggleDeveloperModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg leading-none" aria-label="Close">&times;</button>
+
+      <div class="flex items-center gap-4">
+        <img
+          src="{{ url_for('static', filename='developer.jpg') }}"
+          alt="Kareem Mas3ud"
+          class="w-16 h-16 rounded-full object-cover border-2 border-indigo-500/40 shrink-0"
+        />
+        <div class="min-w-0">
+          <h3 class="text-base font-bold text-white tracking-tight">Kareem Mas3ud</h3>
+          <p class="text-xs text-slate-300">Electrical &amp; Communications Engineer</p>
+          <p class="text-xs text-emerald-400 font-medium mt-0.5">AI &amp; Full-Stack Developer</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5">
+        <span class="px-2.5 py-1 rounded-md text-[11px] font-medium bg-slate-900 text-slate-300 border border-white/[0.08]">BUE &amp; LSBU Dual Degree</span>
+        <span class="px-2.5 py-1 rounded-md text-[11px] font-medium bg-slate-900 text-slate-300 border border-white/[0.08]">Vice Chair, IEEE BUE</span>
+        <span class="px-2.5 py-1 rounded-md text-[11px] font-medium bg-slate-900 text-slate-300 border border-white/[0.08]">COP31 UNDP Fellow</span>
+      </div>
+
+      <p class="text-xs text-slate-300 leading-relaxed hw-inset rounded-lg p-3.5">
+        Passionate about architecting AI-driven systems, scalable real-time dashboards, and bridging hardware with intelligent software solutions. Built HireWire as a Harvard CS50x Final Project.
+      </p>
+
+      <div class="space-y-2.5 pt-1">
+        <a href="https://kareemmas3ud.me/" target="_blank" rel="noopener noreferrer" class="hw-btn-primary w-full py-2.5 text-xs">
+          <span>Visit Portfolio · kareemmas3ud.me</span>
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+        </a>
+        <div class="grid grid-cols-3 gap-2">
+          <a href="https://www.linkedin.com/in/kareemmasoud" target="_blank" rel="noopener noreferrer" class="hw-btn-secondary py-2 text-xs">LinkedIn</a>
+          <a href="https://github.com/KareemMas3ud/HireWire" target="_blank" rel="noopener noreferrer" class="hw-btn-secondary py-2 text-xs">GitHub</a>
+          <a href="mailto:kareemmas3ud@ieee.org" class="hw-btn-secondary py-2 text-xs">Email</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chrome Extension Setup Modal -->
+  <div id="extension-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="hw-card max-w-lg w-full p-6 space-y-4 relative border-white/15 shadow-2xl bg-[#111827]">
+      <button type="button" onclick="toggleExtensionGuide()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg leading-none" aria-label="Close">&times;</button>
+      <div class="flex items-center gap-3">
+        <span class="w-10 h-10 rounded-xl bg-[#0F172A] border border-white/10 flex items-center justify-center">
+          <img src="{{ url_for('static', filename='icon.svg') }}" alt="HireWire mark" class="w-6 h-6" />
+        </span>
+        <div>
+          <h3 class="text-base font-semibold text-white">HireWire Chrome Extension</h3>
+          <p class="text-xs text-slate-400">Scrape any job posting and generate tailored cover letters in one click.</p>
+        </div>
+      </div>
+      <ol class="space-y-2.5 text-xs text-slate-300">
+        <li class="p-3 rounded-lg hw-inset flex gap-3 items-start">
+          <span class="w-5 h-5 rounded-md bg-indigo-500/15 text-indigo-300 font-semibold flex items-center justify-center shrink-0">1</span>
+          <span>Download &amp; extract <a href="https://github.com/KareemMas3ud/HireWire/releases/latest" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:text-indigo-300 font-medium">hirewire-chrome-extension.zip &nearr;</a> (or select local <code class="text-indigo-300 font-mono">extension/</code>).</span>
+        </li>
+        <li class="p-3 rounded-lg hw-inset flex gap-3 items-start">
+          <span class="w-5 h-5 rounded-md bg-indigo-500/15 text-indigo-300 font-semibold flex items-center justify-center shrink-0">2</span>
+          <span>Open <code class="text-indigo-300 font-mono">chrome://extensions</code>, enable <strong class="text-white">Developer mode</strong>, and click <strong class="text-white">Load unpacked</strong>.</span>
+        </li>
+        <li class="p-3 rounded-lg hw-inset flex gap-3 items-start">
+          <span class="w-5 h-5 rounded-md bg-indigo-500/15 text-indigo-300 font-semibold flex items-center justify-center shrink-0">3</span>
+          <span>Sign in inside the popup (or paste your personal API token from <button type="button" onclick="toggleExtensionGuide(); openAccountModal('extension');" class="text-indigo-400 hover:underline font-medium">Account Settings</button>).</span>
+        </li>
+      </ol>
+      <div class="pt-2 flex justify-end">
+        <button type="button" onclick="toggleExtensionGuide()" class="hw-btn-primary px-4 py-2 text-xs">Done</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    function toggleExtensionGuide() {
-      const modal = document.getElementById('extension-modal');
-      modal.classList.toggle('hidden');
+    function toggleModalById(id) {
+      const modal = document.getElementById(id);
+      if (modal) modal.classList.toggle('hidden');
+    }
+    function toggleExtensionGuide() { toggleModalById('extension-modal'); }
+    function toggleProfileModal() { toggleModalById('profile-modal'); }
+    function toggleDeveloperModal() { toggleModalById('developer-modal'); }
+
+    function openAccountModal(tabName = 'profile') {
+      const modal = document.getElementById('profile-modal');
+      if (modal) modal.classList.remove('hidden');
+      switchAccountTab(tabName);
     }
 
-    function toggleProfileModal() {
-      const modal = document.getElementById('profile-modal');
-      modal.classList.toggle('hidden');
+    function switchAccountTab(tabName) {
+      ['profile', 'ai', 'extension'].forEach(t => {
+        const panel = document.getElementById(`acct-panel-${t}`);
+        if (panel) panel.classList.toggle('hidden', t !== tabName);
+      });
+      document.querySelectorAll('.acct-tab').forEach(btn => {
+        const active = btn.getAttribute('data-acct-tab') === tabName;
+        btn.className = active
+          ? 'acct-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/15 text-indigo-200 border border-indigo-500/35'
+          : 'acct-tab px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white border border-transparent';
+      });
     }
+
+    function showByokFeedback(msg, isError = false) {
+      const el = document.getElementById('byok-feedback');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = `text-[11px] font-medium ${isError ? 'text-rose-300' : 'text-emerald-300'}`;
+      el.classList.remove('hidden');
+    }
+
+    function syncAiModeUi(hasKey, maskedKey) {
+      const badge = document.getElementById('byok-status-badge');
+      const navPill = document.getElementById('nav-ai-mode-pill');
+      const navText = document.getElementById('nav-ai-mode-text');
+      if (badge) {
+        badge.textContent = hasKey ? `Active (${maskedKey || 'Saved'})` : 'Heuristic Mode';
+        badge.className = hasKey
+          ? 'px-2 py-0.5 rounded-md text-[11px] font-semibold border bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+          : 'px-2 py-0.5 rounded-md text-[11px] font-semibold border bg-amber-500/10 text-amber-300 border-amber-500/25';
+      }
+      if (navPill && navText) {
+        navText.textContent = hasKey ? 'Gemini BYOK Active' : 'Heuristic Mode · Add Gemini Key';
+        navPill.className = hasKey
+          ? 'hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition bg-emerald-500/10 text-emerald-300 border-emerald-500/25 hover:bg-emerald-500/20'
+          : 'hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition bg-slate-900/80 text-slate-300 border-white/10 hover:border-indigo-400/40 hover:text-white';
+      }
+    }
+
+    async function saveByokKey() {
+      const input = document.getElementById('byok-gemini-input');
+      const key = (input?.value || '').trim();
+      if (!key) {
+        showByokFeedback('Paste your Gemini API key first.', true);
+        return;
+      }
+      try {
+        const res = await fetch('/api/account/ai-key', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ gemini_api_key: key })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not save key');
+        input.value = '';
+        syncAiModeUi(true, data.masked_key);
+        showByokFeedback(data.message || 'Key saved.');
+      } catch (err) {
+        showByokFeedback(err.message, true);
+      }
+    }
+
+    async function testByokKey() {
+      const input = document.getElementById('byok-gemini-input');
+      const key = (input?.value || '').trim();
+      showByokFeedback('Testing key against Google Gemini...');
+      try {
+        const res = await fetch('/api/account/ai-key/test', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ gemini_api_key: key })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || data.error || 'Key verification failed');
+        showByokFeedback(data.message || 'Gemini key verified!');
+      } catch (err) {
+        showByokFeedback(err.message, true);
+      }
+    }
+
+    async function clearByokKey() {
+      try {
+        const res = await fetch('/api/account/ai-key', {
+          method: 'DELETE',
+          headers: { 'Accept': 'application/json' }
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not clear key');
+        syncAiModeUi(false, null);
+        showByokFeedback(data.message || 'Key cleared. Heuristic Mode active.');
+      } catch (err) {
+        showByokFeedback(err.message, true);
+      }
+    }
+
+    async function copyExtensionToken() {
+      const feedback = document.getElementById('ext-token-feedback');
+      const display = document.getElementById('ext-token-display');
+      try {
+        const res = await fetch('/api/account/token', { headers: { 'Accept': 'application/json' } });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not retrieve token');
+        if (display) display.value = data.api_token;
+        if (navigator.clipboard) await navigator.clipboard.writeText(data.api_token);
+        if (feedback) {
+          feedback.textContent = 'API token copied to clipboard.';
+          feedback.classList.remove('hidden');
+        }
+      } catch (err) {
+        if (feedback) {
+          feedback.textContent = err.message;
+          feedback.classList.remove('hidden');
+        }
+      }
+    }
+
+    async function rotateExtensionToken() {
+      const feedback = document.getElementById('ext-token-feedback');
+      const display = document.getElementById('ext-token-display');
+      try {
+        const res = await fetch('/api/account/token/rotate', {
+          method: 'POST',
+          headers: { 'Accept': 'application/json' }
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not rotate token');
+        if (display) display.value = data.api_token;
+        if (feedback) {
+          feedback.textContent = data.message || 'Token regenerated.';
+          feedback.classList.remove('hidden');
+        }
+      } catch (err) {
+        if (feedback) {
+          feedback.textContent = err.message;
+          feedback.classList.remove('hidden');
+        }
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        ['profile-modal', 'developer-modal', 'extension-modal'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.add('hidden');
+        });
+      }
+    });
   </script>
   {% block extra_scripts %}{% endblock %}
 </body>

@@ -1,0 +1,580 @@
+{% extends "layout.html" %}
+
+{% block title %}Discover Jobs • HireWire{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Page Header -->
+  <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-white">Discover matching roles</h1>
+      <p class="text-sm text-slate-400 mt-1">
+        Search Egypt and global public tech feeds scored against
+        <span class="text-slate-200 font-medium">{{ resume.title if resume else 'your Master Resume' }}</span>
+        ({{ parsed_skills|length }} indexed skills).
+      </p>
+    </div>
+    <div class="flex items-center gap-2.5">
+      <a href="/" class="hw-btn-secondary px-3.5 py-2 text-xs">
+        <span>Tracked Applications</span>
+        <span id="header-tracked-count" class="px-1.5 py-0.5 rounded bg-white/10 text-[11px] font-semibold tabular-nums">{{ tracked_count }}</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Search Command Panel -->
+  <section class="hw-card p-5 space-y-4">
+    <form id="discover-form" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+      <!-- Role / Keywords -->
+      <div class="md:col-span-4">
+        <label for="discover-keywords" class="block text-xs font-medium text-slate-300 mb-1.5">Role or keywords</label>
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input
+            id="discover-keywords"
+            name="keywords"
+            type="text"
+            value="{{ default_keywords }}"
+            placeholder="e.g. Python Full Stack, AI Engineer"
+            class="w-full hw-inset rounded-lg pl-9 pr-3 py-2 text-xs sm:text-[13px] text-white placeholder-slate-500 focus:border-indigo-500 transition"
+          />
+        </div>
+      </div>
+
+      <!-- Region Selector (Default: Egypt) -->
+      <div class="md:col-span-3">
+        <label for="discover-region" class="block text-xs font-medium text-slate-300 mb-1.5">Region</label>
+        <select id="discover-region" name="region" class="w-full hw-select px-3 py-2 text-xs sm:text-[13px] h-[38px] cursor-pointer">
+          <option value="egypt" selected>Egypt (LinkedIn &amp; Wuzzuf)</option>
+          <option value="remote_global">Remote (Global / MENA)</option>
+          <option value="all">All Regions</option>
+        </select>
+      </div>
+
+      <!-- City / Work Mode Filter -->
+      <div class="md:col-span-2">
+        <label for="discover-work-filter" class="block text-xs font-medium text-slate-300 mb-1.5">City / Work mode</label>
+        <select id="discover-work-filter" name="work_filter" class="w-full hw-select px-3 py-2 text-xs sm:text-[13px] h-[38px] cursor-pointer">
+          <option value="all" selected>All</option>
+          <option value="cairo">Cairo</option>
+          <option value="remote">Remote</option>
+          <option value="hybrid">Hybrid</option>
+        </select>
+      </div>
+
+      <!-- Limit -->
+      <div class="md:col-span-1">
+        <label for="discover-limit" class="block text-xs font-medium text-slate-300 mb-1.5">Limit</label>
+        <select id="discover-limit" name="limit" class="w-full hw-select px-2 py-2 text-xs h-[38px] cursor-pointer">
+          <option value="6">6</option>
+          <option value="12" selected>12</option>
+          <option value="18">18</option>
+        </select>
+      </div>
+
+      <!-- Primary Submit -->
+      <div class="md:col-span-2">
+        <button id="btn-discover" type="submit" class="hw-btn-primary w-full py-2 px-4 text-xs sm:text-[13px] h-[38px]">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span>Discover Jobs</span>
+        </button>
+      </div>
+    </form>
+
+    <!-- Suggested Resume Skill Chips + External Board Quick Launch -->
+    <div class="pt-3 border-t border-white/[0.07] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-1.5" id="suggested-chips-bar">
+        <span class="text-[11px] font-medium text-slate-500 mr-1">From resume:</span>
+        {% for chip in suggested_chips %}
+          <button
+            type="button"
+            data-chip-keyword="{{ chip }}"
+            class="btn-keyword-chip px-2.5 py-1 rounded-md text-[11px] font-medium bg-slate-900/80 hover:bg-indigo-500/20 text-slate-300 hover:text-indigo-200 border border-white/[0.08] hover:border-indigo-500/35 transition"
+          >
+            {{ chip }}
+          </button>
+        {% endfor %}
+      </div>
+
+      <!-- Quick-Launch External Job Boards (Safe URLs for Chrome Extension workflow) -->
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <span class="text-[11px] text-slate-500">Also search on:</span>
+        <a
+          id="quick-linkedin"
+          href="{{ quick_links.linkedin }}"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-white/10 transition"
+        >
+          <span>LinkedIn Jobs</span>
+          <svg class="w-3 h-3 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+        </a>
+        <a
+          id="quick-wuzzuf"
+          href="{{ quick_links.wuzzuf }}"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-white/10 transition"
+        >
+          <span>Wuzzuf</span>
+          <svg class="w-3 h-3 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Live Source Status + Source Filter Pill Strip -->
+  <div id="discover-status-bar" class="hidden space-y-2.5">
+    <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-lg bg-slate-900/70 border border-white/[0.07] text-xs">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span id="mode-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold"></span>
+        <span id="cache-badge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-800/90 text-slate-300 border border-white/10 tabular-nums"></span>
+        <span id="status-summary" class="text-slate-300"></span>
+      </div>
+      <div class="flex items-center gap-3">
+        <div id="status-notice" class="text-[11px] text-amber-300/90 hidden"></div>
+        <button
+          type="button"
+          id="btn-force-refresh"
+          onclick="runDiscovery(false, true)"
+          title="Bypass the 12-minute cache and query live public job feeds fresh"
+          class="hw-btn-secondary px-2.5 py-1 text-[11px] shrink-0"
+        >
+          <svg class="w-3 h-3 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+          <span>Force Refresh</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Source Filter Strip -->
+    <div id="source-filter-bar" class="flex flex-wrap items-center gap-1.5"></div>
+  </div>
+
+  <!-- Loading Skeleton Grid -->
+  <div id="discover-loading" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
+    {% for _ in range(4) %}
+      <div class="hw-card p-5 space-y-3 animate-pulse">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-slate-800"></div>
+            <div class="space-y-2">
+              <div class="h-3.5 w-48 bg-slate-800 rounded"></div>
+              <div class="h-3 w-32 bg-slate-800/70 rounded"></div>
+            </div>
+          </div>
+          <div class="h-8 w-16 rounded-lg bg-slate-800"></div>
+        </div>
+        <div class="h-3 w-full bg-slate-800/60 rounded"></div>
+        <div class="h-3 w-4/5 bg-slate-800/60 rounded"></div>
+        <div class="flex gap-2 pt-2">
+          <div class="h-6 w-16 bg-slate-800 rounded"></div>
+          <div class="h-6 w-16 bg-slate-800 rounded"></div>
+          <div class="h-6 w-16 bg-slate-800 rounded"></div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Error State -->
+  <div id="discover-error" class="hidden hw-card p-8 text-center space-y-3 border-rose-500/25">
+    <p id="discover-error-msg" class="text-sm font-medium text-rose-300">Could not load job listings.</p>
+    <p class="text-xs text-slate-400">Retry the live public feeds or load the built-in Egypt/MENA sample catalog.</p>
+    <div class="flex items-center justify-center gap-2 pt-1">
+      <button type="button" onclick="runDiscovery(false)" class="hw-btn-primary px-4 py-2 text-xs">Retry search</button>
+      <button type="button" onclick="runDiscovery(true)" class="hw-btn-secondary px-4 py-2 text-xs">Load sample catalog</button>
+    </div>
+  </div>
+
+  <!-- Discovered Job Cards Grid -->
+  <div id="discover-results" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+
+</div>
+
+<script>
+  const discoverForm = document.getElementById('discover-form');
+  const keywordsInput = document.getElementById('discover-keywords');
+  const regionSelect = document.getElementById('discover-region');
+  const workFilterSelect = document.getElementById('discover-work-filter');
+  const limitSelect = document.getElementById('discover-limit');
+  const btnDiscover = document.getElementById('btn-discover');
+  const quickLinkedin = document.getElementById('quick-linkedin');
+  const quickWuzzuf = document.getElementById('quick-wuzzuf');
+
+  const statusBar = document.getElementById('discover-status-bar');
+  const modeBadge = document.getElementById('mode-badge');
+  const cacheBadge = document.getElementById('cache-badge');
+  const statusSummary = document.getElementById('status-summary');
+  const statusNotice = document.getElementById('status-notice');
+  const btnForceRefresh = document.getElementById('btn-force-refresh');
+  const sourceFilterBar = document.getElementById('source-filter-bar');
+  const loadingGrid = document.getElementById('discover-loading');
+  const errorBox = document.getElementById('discover-error');
+  const errorMsg = document.getElementById('discover-error-msg');
+  const resultsGrid = document.getElementById('discover-results');
+  const headerTrackedCount = document.getElementById('header-tracked-count');
+
+  let discoveredJobs = [];
+  let activeSource = 'All';
+  let lastMode = 'live';
+  let lastSourceCounts = {};
+  let lastDiagnosticsMap = {};
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function syncQuickLinks() {
+    const kw = (keywordsInput.value || 'Software Engineer').trim();
+    const region = regionSelect.value || 'egypt';
+    const wf = workFilterSelect.value || 'all';
+
+    let loc = 'Egypt';
+    if (wf === 'cairo') loc = 'Cairo, Egypt';
+    else if (region === 'remote_global') loc = 'Worldwide';
+
+    let li = `https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(kw)}`;
+    if (loc) li += `&location=${encodeURIComponent(loc)}`;
+    if (wf === 'remote' || region === 'remote_global') li += '&f_WT=2';
+    else if (wf === 'hybrid') li += '&f_WT=3';
+    quickLinkedin.href = li;
+
+    const wzParts = [kw];
+    if (wf === 'cairo') wzParts.push('Cairo');
+    else if (wf === 'remote') wzParts.push('Remote');
+    quickWuzzuf.href = `https://wuzzuf.net/search/jobs/?q=${encodeURIComponent(wzParts.join(' '))}&a=hpb`;
+  }
+
+  function applyKeywordChip(chip) {
+    keywordsInput.value = chip;
+    syncQuickLinks();
+    runDiscovery(false);
+  }
+
+  function scoreTierClasses(score) {
+    if (score >= 80) return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35';
+    if (score >= 60) return 'bg-amber-500/15 text-amber-300 border-amber-500/35';
+    return 'bg-rose-500/15 text-rose-300 border-rose-500/35';
+  }
+
+  function sourceBadgeClasses(source, isSample) {
+    if (isSample || source === 'Sample') {
+      return 'bg-amber-500/10 text-amber-300 border-amber-500/25';
+    }
+    if (source === 'LinkedIn') {
+      return 'bg-sky-500/12 text-sky-300 border-sky-500/30';
+    }
+    if (source === 'Wuzzuf') {
+      return 'bg-emerald-500/12 text-emerald-300 border-emerald-500/30';
+    }
+    return 'bg-indigo-500/10 text-indigo-300 border-indigo-500/25';
+  }
+
+  function renderSourceFilterBar() {
+    const pills = lastMode === 'fallback'
+      ? ['All', 'Sample']
+      : ['All', 'LinkedIn', 'Wuzzuf', 'Remotive', 'Jobicy', 'Himalayas', 'Arbeitnow'];
+
+    sourceFilterBar.innerHTML = pills.map(src => {
+      const count = src === 'All' ? discoveredJobs.length : (lastSourceCounts[src] || 0);
+      const isActive = activeSource === src;
+      const diag = lastDiagnosticsMap[src];
+      const titleAttr = diag ? `title="${escapeHtml(diag.detail)}"` : '';
+
+      let cls = '';
+      if (isActive) {
+        cls = 'bg-indigo-500/15 text-indigo-200 border-indigo-500/40';
+      } else if (count === 0 && src !== 'All') {
+        cls = 'bg-slate-900/40 text-slate-500 border-white/[0.06] hover:text-slate-300';
+      } else {
+        cls = 'bg-slate-900/80 text-slate-300 border-white/[0.08] hover:text-white hover:border-white/20';
+      }
+
+      return `
+        <button
+          type="button"
+          data-source-pill="${escapeHtml(src)}"
+          ${titleAttr}
+          class="btn-source-pill px-3 py-1 rounded-lg text-xs font-medium border transition inline-flex items-center gap-1.5 ${cls}"
+        >
+          <span>${escapeHtml(src)}</span>
+          <span class="text-[11px] tabular-nums opacity-80">(${count})</span>
+        </button>
+      `;
+    }).join('');
+  }
+
+  sourceFilterBar.addEventListener('click', (e) => {
+    const pill = e.target.closest('.btn-source-pill');
+    if (!pill) return;
+    setSourceFilter(pill.getAttribute('data-source-pill'));
+  });
+
+  const chipsBar = document.getElementById('suggested-chips-bar');
+  if (chipsBar) {
+    chipsBar.addEventListener('click', (e) => {
+      const chipBtn = e.target.closest('.btn-keyword-chip');
+      if (!chipBtn) return;
+      applyKeywordChip(chipBtn.getAttribute('data-chip-keyword'));
+    });
+  }
+
+  function setSourceFilter(src) {
+    activeSource = src;
+    renderSourceFilterBar();
+    renderJobCards();
+  }
+
+  function renderJobCards() {
+    const indexedJobs = discoveredJobs
+      .map((job, origIdx) => ({ job, origIdx }))
+      .filter(({ job }) => activeSource === 'All' || job.source === activeSource);
+
+    if (!indexedJobs.length) {
+      const diag = lastDiagnosticsMap[activeSource];
+      const reasonText = diag && diag.status === 'error'
+        ? `${activeSource} returned ${diag.detail} for this public request. Switch back to All sources or open ${activeSource} directly above.`
+        : 'Try broader keywords, switch region to All Regions, or select All sources.';
+      resultsGrid.innerHTML = `
+        <div class="lg:col-span-2 hw-card p-10 text-center space-y-2.5">
+          <p class="text-sm font-semibold text-white">No listings shown for "${escapeHtml(activeSource)}"</p>
+          <p class="text-xs text-slate-400 max-w-md mx-auto">${escapeHtml(reasonText)}</p>
+          ${activeSource !== 'All' ? `<div class="pt-1"><button type="button" onclick="setSourceFilter('All')" class="hw-btn-secondary px-3.5 py-1.5 text-xs">Show all sources</button></div>` : ''}
+        </div>`;
+      return;
+    }
+
+    resultsGrid.innerHTML = indexedJobs.map(({ job, origIdx }) => {
+      const initials = escapeHtml((job.company_name || 'CO').slice(0, 2).toUpperCase());
+      const score = Number(job.match_score || 0);
+      const matchedHtml = (job.skills_matched || []).slice(0, 4).map(s =>
+        `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">${escapeHtml(s)}</span>`
+      ).join('');
+      const missingHtml = (job.skills_missing || []).slice(0, 2).map(s =>
+        `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-500/10 text-amber-300 border border-amber-500/20">+ ${escapeHtml(s)}</span>`
+      ).join('');
+
+      const sourceCls = sourceBadgeClasses(job.source, job.is_sample);
+
+      const trackBtnHtml = job.is_tracked
+        ? `<a href="/application/${job.tracked_application_id}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/25 transition">
+             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+             <span>Tracked · View</span>
+           </a>`
+        : `<button type="button" id="track-btn-${origIdx}" onclick="trackDiscoveredJob(${origIdx})" class="hw-btn-primary px-3.5 py-1.5 text-xs">
+             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+             <span>Track Job</span>
+           </button>`;
+
+      const applyHtml = job.job_url
+        ? `<a href="${escapeHtml(job.job_url)}" target="_blank" rel="noopener noreferrer" class="hw-btn-secondary px-3 py-1.5 text-xs">
+             <span>Apply</span>
+             <svg class="w-3 h-3 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+           </a>`
+        : '';
+
+      return `
+        <article class="hw-card hw-card-interactive p-5 flex flex-col justify-between gap-4" data-job-source="${escapeHtml(job.source)}">
+          <div class="space-y-3">
+            <!-- Header Row -->
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-start gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-lg bg-slate-900 border border-white/10 flex items-center justify-center text-xs font-bold text-indigo-300 shrink-0">
+                  ${initials}
+                </div>
+                <div class="min-w-0">
+                  <h2 class="text-sm font-semibold text-white leading-snug truncate" title="${escapeHtml(job.job_title)}">${escapeHtml(job.job_title)}</h2>
+                  <p class="text-xs text-slate-300 font-medium mt-0.5">${escapeHtml(job.company_name)}</p>
+                </div>
+              </div>
+              <div class="shrink-0 px-2.5 py-1 rounded-lg border text-xs font-bold tabular-nums ${scoreTierClasses(score)}">
+                ${score}% match
+              </div>
+            </div>
+
+            <!-- Metadata Badges -->
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span class="px-2 py-0.5 rounded-md bg-slate-900/90 text-slate-300 border border-white/[0.08]">${escapeHtml(job.location)}</span>
+              <span class="px-2 py-0.5 rounded-md bg-slate-900/90 text-slate-300 border border-white/[0.08]">${escapeHtml(job.work_mode)}</span>
+              <span class="px-2 py-0.5 rounded-md border font-medium ${sourceCls}">${escapeHtml(job.source)}</span>
+              ${job.salary ? `<span class="px-2 py-0.5 rounded-md bg-slate-900/90 text-emerald-300/90 border border-white/[0.08] tabular-nums">${escapeHtml(job.salary)}</span>` : ''}
+            </div>
+
+            <!-- Description Snippet -->
+            <p class="text-xs text-slate-400 leading-relaxed line-clamp-2">${escapeHtml(job.description_snippet || job.job_description)}</p>
+
+            <!-- Skills Match Preview -->
+            <div class="flex flex-wrap gap-1.5">
+              ${matchedHtml}
+              ${missingHtml}
+            </div>
+          </div>
+
+          <!-- Action Footer -->
+          <div class="pt-3 border-t border-white/[0.07] flex items-center justify-between gap-2">
+            <span class="text-[11px] text-slate-500 tabular-nums">${job.published_at ? `Posted ${escapeHtml(job.published_at)}` : 'Open role'}</span>
+            <div class="flex items-center gap-2">
+              ${applyHtml}
+              ${trackBtnHtml}
+            </div>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  async function runDiscovery(forceFallback = false, forceRefresh = false) {
+    syncQuickLinks();
+    errorBox.classList.add('hidden');
+    resultsGrid.innerHTML = '';
+    loadingGrid.classList.remove('hidden');
+    btnDiscover.disabled = true;
+    if (btnForceRefresh) btnForceRefresh.disabled = true;
+
+    try {
+      const response = await fetch('/api/discover/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          keywords: keywordsInput.value.trim(),
+          region: regionSelect.value,
+          work_filter: workFilterSelect.value,
+          limit: parseInt(limitSelect.value, 10) || 12,
+          fallback: forceFallback,
+          force_refresh: forceRefresh,
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || `Request failed (${response.status})`);
+      }
+
+      discoveredJobs = data.jobs || [];
+      lastMode = data.mode || 'live';
+      lastSourceCounts = data.source_counts || {};
+      lastDiagnosticsMap = {};
+      (data.source_diagnostics || []).forEach(d => {
+        lastDiagnosticsMap[d.source] = d;
+      });
+      activeSource = 'All';
+
+      if (data.quick_links) {
+        quickLinkedin.href = data.quick_links.linkedin;
+        quickWuzzuf.href = data.quick_links.wuzzuf;
+      }
+
+      statusBar.classList.remove('hidden');
+      const regionNames = { egypt: 'Egypt', remote_global: 'Remote (Global / MENA)', all: 'All Regions' };
+      const regLabel = regionNames[data.region] || 'Egypt';
+
+      if (data.mode === 'live') {
+        modeBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        modeBadge.textContent = 'Live Feeds';
+        statusSummary.textContent = `${data.total} roles in ${regLabel} from ${(data.sources_used || []).join(', ')} · sorted by resume match`;
+      } else {
+        modeBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        modeBadge.textContent = data.region === 'remote_global' ? 'Sample / Offline Mode' : 'Egypt Sample / Offline Mode';
+        statusSummary.textContent = `${data.total} sample roles scored against your Master Resume`;
+      }
+
+      if (cacheBadge) {
+        if (data.cached) {
+          const mins = Math.max(0, Math.floor((data.cache_age_seconds || 0) / 60));
+          cacheBadge.textContent = mins > 0 ? `Cached · ${mins}m ago` : 'Cached · <1m ago';
+          cacheBadge.classList.remove('hidden');
+        } else if (data.mode === 'live') {
+          cacheBadge.textContent = 'Fresh fetch';
+          cacheBadge.classList.remove('hidden');
+        } else {
+          cacheBadge.classList.add('hidden');
+        }
+      }
+
+      if (data.notice) {
+        statusNotice.textContent = data.notice;
+        statusNotice.classList.remove('hidden');
+      } else {
+        statusNotice.classList.add('hidden');
+      }
+
+      renderSourceFilterBar();
+      renderJobCards();
+    } catch (err) {
+      errorMsg.textContent = err.message || 'Unable to fetch discovered roles.';
+      errorBox.classList.remove('hidden');
+    } finally {
+      loadingGrid.classList.add('hidden');
+      btnDiscover.disabled = false;
+      if (btnForceRefresh) btnForceRefresh.disabled = false;
+    }
+  }
+
+  async function trackDiscoveredJob(origIdx) {
+    const job = discoveredJobs[origIdx];
+    const btn = document.getElementById(`track-btn-${origIdx}`);
+    if (!job || !btn) return;
+
+    btn.disabled = true;
+    btn.innerHTML = '<span>Saving...</span>';
+
+    try {
+      const response = await fetch('/api/discover/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          job_title: job.job_title,
+          company_name: job.company_name,
+          job_url: job.job_url,
+          job_description: job.job_description,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || 'Could not track job.');
+      }
+
+      job.is_tracked = true;
+      job.tracked_application_id = data.application_id;
+      if (data.status === 'created' && headerTrackedCount) {
+        headerTrackedCount.textContent = String((parseInt(headerTrackedCount.textContent, 10) || 0) + 1);
+      }
+      renderJobCards();
+    } catch (err) {
+      btn.disabled = false;
+      btn.innerHTML = '<span>Retry Track</span>';
+      alert(err.message);
+    }
+  }
+
+  discoverForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    runDiscovery(false);
+  });
+
+  [keywordsInput, regionSelect, workFilterSelect].forEach(el => {
+    el.addEventListener('input', syncQuickLinks);
+    el.addEventListener('change', syncQuickLinks);
+  });
+
+  // Automatically populate Discover Jobs on initial page load (Egypt default)
+  document.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(window.location.search);
+    const reqRegion = params.get('region');
+    if (reqRegion && ['egypt', 'remote_global', 'all'].includes(reqRegion)) {
+      regionSelect.value = reqRegion;
+    }
+    const reqWork = params.get('work');
+    if (reqWork && ['all', 'cairo', 'remote', 'hybrid'].includes(reqWork)) {
+      workFilterSelect.value = reqWork;
+    }
+    const useFallback = params.get('sample') === '1';
+    runDiscovery(useFallback);
+  });
+</script>
+{% endblock %}

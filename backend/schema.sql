@@ -7,11 +7,15 @@ DROP TABLE IF EXISTS applications;
 DROP TABLE IF EXISTS resumes;
 DROP TABLE IF EXISTS users;
 
--- 1. Users Profile Table
+-- 1. Users Profile & Auth Table
 CREATE TABLE users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     full_name TEXT NOT NULL,
+    name TEXT,
     email TEXT UNIQUE NOT NULL,
+    password_hash TEXT,
+    encrypted_gemini_key TEXT,
+    api_token TEXT UNIQUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -22,6 +26,7 @@ CREATE TABLE resumes (
     title TEXT DEFAULT 'Master Resume',
     raw_content TEXT NOT NULL,
     parsed_skills TEXT, -- JSON array of detected skills
+    manual_profile TEXT DEFAULT '{}', -- JSON object: target_role, summary, manual_skills, removed_skills, entries
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
@@ -53,8 +58,8 @@ CREATE INDEX idx_resumes_user_id ON resumes(user_id);
 -- Initial Seed Data
 -- ==============================================================================
 
-INSERT INTO users (id, full_name, email)
-VALUES (1, 'Alex Mercer', 'alex.mercer@example.com');
+INSERT INTO users (id, full_name, name, email)
+VALUES (1, 'Alex Mercer', 'Alex Mercer', 'alex.mercer@example.com');
 
 INSERT INTO resumes (id, user_id, title, raw_content, parsed_skills)
 VALUES (

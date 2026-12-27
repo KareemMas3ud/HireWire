@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#090D16" />
+  <title>Create Account • HireWire</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" sizes="48x48" />
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center px-4 py-10 antialiased">
+
+  <div class="w-full max-w-md space-y-6">
+    <!-- Brand -->
+    <div class="text-center space-y-3">
+      <a href="https://hirewire.kareemmas3ud.me" class="inline-flex items-center gap-2.5">
+        <span class="w-10 h-10 rounded-xl bg-[#0F172A] border border-white/10 flex items-center justify-center shadow-sm">
+          <img src="{{ url_for('static', filename='icon.svg') }}" alt="HireWire logo" class="w-6 h-6" />
+        </span>
+        <span class="text-lg font-bold tracking-tight text-white">HireWire</span>
+      </a>
+      <div>
+        <h1 class="text-xl font-bold tracking-tight text-white">Create your private workspace</h1>
+        <p class="text-xs text-slate-400 mt-1">Your resume, applications, and optional Gemini key stay strictly isolated to your account.</p>
+      </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="px-4 py-3 rounded-lg text-xs font-medium border {% if category == 'success' %}bg-emerald-950/60 border-emerald-500/30 text-emerald-200{% elif category == 'error' %}bg-rose-950/60 border-rose-500/30 text-rose-200{% else %}bg-indigo-950/60 border-indigo-500/30 text-indigo-200{% endif %}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <section class="hw-card p-6 space-y-5">
+      <form action="/signup" method="POST" class="space-y-4">
+        <div>
+          <label for="signup-name" class="block text-xs font-medium text-slate-300 mb-1.5">Full name</label>
+          <input
+            id="signup-name"
+            type="text"
+            name="name"
+            value="{{ name or '' }}"
+            placeholder="Alex Mercer"
+            autocomplete="name"
+            class="w-full hw-inset rounded-lg px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:border-indigo-500 transition"
+            required
+          />
+        </div>
+
+        <div>
+          <label for="signup-email" class="block text-xs font-medium text-slate-300 mb-1.5">Email address</label>
+          <input
+            id="signup-email"
+            type="email"
+            name="email"
+            value="{{ email or '' }}"
+            placeholder="you@example.com"
+            autocomplete="email"
+            class="w-full hw-inset rounded-lg px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:border-indigo-500 transition"
+            required
+          />
+        </div>
+
+        <div>
+          <label for="signup-password" class="block text-xs font-medium text-slate-300 mb-1.5">Password</label>
+          <input
+            id="signup-password"
+            type="password"
+            name="password"
+            minlength="8"
+            placeholder="At least 8 characters"
+            autocomplete="new-password"
+            class="w-full hw-inset rounded-lg px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:border-indigo-500 transition"
+            required
+          />
+        </div>
+
+        <div>
+          <label for="signup-confirm" class="block text-xs font-medium text-slate-300 mb-1.5">Confirm password</label>
+          <input
+            id="signup-confirm"
+            type="password"
+            name="confirm_password"
+            minlength="8"
+            placeholder="Repeat your password"
+            autocomplete="new-password"
+            class="w-full hw-inset rounded-lg px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:border-indigo-500 transition"
+            required
+          />
+        </div>
+
+        <button type="submit" class="hw-btn-primary w-full py-2.5 text-xs">
+          Create account
+        </button>
+      </form>
+
+      <div class="rounded-lg bg-[#0B101B] border border-white/[0.07] p-3 text-[11px] text-slate-400 leading-relaxed">
+        <strong class="text-slate-200">Free out of the box:</strong> Built-in heuristic match scoring works immediately with zero API key. Add your own free Google AI Studio Gemini key anytime inside Account Settings.
+      </div>
+
+      <p class="text-xs text-center text-slate-400">
+        Already have an account?
+        <a href="/login" class="text-indigo-400 hover:text-indigo-300 font-semibold transition">Sign in</a>
+      </p>
+    </section>
+
+    <div class="text-center text-[11px] text-slate-500 space-x-2">
+      <span>Built by <a href="https://kareemmas3ud.me/" target="_blank" rel="noopener noreferrer" class="text-slate-300 hover:text-white font-medium">Kareem Mas3ud</a></span>
+      <span>·</span>
+      <a href="https://github.com/KareemMas3ud/HireWire" target="_blank" rel="noopener noreferrer" class="hover:text-slate-300">GitHub</a>
+    </div>
+  </div>
+
+</body>
+</html>

@@ -4,6 +4,7 @@ CS50x Final Project
 """
 
 import os
+import secrets
 import sqlite3
 from flask import g
 
@@ -11,6 +12,60 @@ DATABASE_FILENAME = os.getenv("DATABASE_PATH", "jobhunter.db")
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATABASE_PATH = os.path.join(BASE_DIR, DATABASE_FILENAME)
 SCHEMA_PATH = os.path.join(BASE_DIR, "schema.sql")
+_MIGRATED_PATHS = set()
+
+
+def ensure_schema_migrations(conn=None):
+    """
+    Safely applies additive schema migrations to existing SQLite databases
+    without dropping or modifying user data.
+    """
+    if DATABASE_PATH in _MIGRATED_PATHS:
+        return
+
+    owns_conn = conn is None
+    if owns_conn:
+        conn = sqlite3.connect(DATABASE_PATH)
+
+    try:
+        # 1. Resumes additive columns
+        cur = conn.execute("PRAGMA table_info(resumes)")
+        resume_cols = {row[1] for row in cur.fetchall()}
+        cur.close()
+        if resume_cols and "manual_profile" not in resume_cols:
+            conn.execute("ALTER TABLE resumes ADD COLUMN manual_profile TEXT DEFAULT '{}'")
+
+        # 2. Users multi-user auth + BYOK additive columns
+        cur = conn.execute("PRAGMA table_info(users)")
+        user_cols = {row[1] for row in cur.fetchall()}
+        cur.close()
+        if user_cols:
+            if "name" not in user_cols:
+                conn.execute("ALTER TABLE users ADD COLUMN name TEXT")
+            if "password_hash" not in user_cols:
+                conn.execute("ALTER TABLE users ADD COLUMN password_hash TEXT")
+            if "encrypted_gemini_key" not in user_cols:
+                conn.execute("ALTER TABLE users ADD COLUMN encrypted_gemini_key TEXT")
+            if "api_token" not in user_cols:
+                conn.execute("ALTER TABLE users ADD COLUMN api_token TEXT")
+
+            # Backfill name and unique extension API tokens for pre-existing local rows
+            conn.execute("UPDATE users SET name = full_name WHERE name IS NULL OR TRIM(name) = ''")
+            cur = conn.execute("SELECT id FROM users WHERE api_token IS NULL OR TRIM(api_token) = ''")
+            missing_tokens = [row[0] for row in cur.fetchall()]
+            cur.close()
+            for uid in missing_tokens:
+                conn.execute(
+                    "UPDATE users SET api_token = ? WHERE id = ?",
+                    (f"hw_{secrets.token_urlsafe(28)}", uid),
+                )
+            conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_api_token ON users(api_token)")
+
+        conn.commit()
+        _MIGRATED_PATHS.add(DATABASE_PATH)
+    finally:
+        if owns_conn:
+            conn.close()
 
 
 def get_db():
@@ -43,6 +98,8 @@ def init_db():
     with open(SCHEMA_PATH, mode="r", encoding="utf-8") as f:
         conn.executescript(f.read())
     conn.commit()
+    _MIGRATED_PATHS.discard(DATABASE_PATH)
+    ensure_schema_migrations(conn)
     conn.close()
     print(f"[OK] Database successfully initialized at: {DATABASE_PATH}")
 
