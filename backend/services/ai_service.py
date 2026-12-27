@@ -1,22 +1,32 @@
 """
-AI Service layer for Job Analysis and Cover Letter Generation using Google Gemini.
-CS50x Final Project
+AI Service layer for Job Analysis, Cover Letter Generation, and BYOK Key Verification.
+Uses direct HTTPS REST calls to Google Gemini (no blocking gRPC transport, zero retries,
+strict connect/read timeouts) so single-worker deployments like PythonAnywhere Free Tier
+never hang, with seamless fallback to deterministic Heuristic Mode.
 """
 
 import json
 import os
 import re
-import warnings
-from typing import Dict, Any
+import time
+from typing import Any, Dict, Optional
 
-warnings.filterwarnings("ignore", category=FutureWarning)
+import requests
+from requests.adapters import HTTPAdapter
 
-# Attempt import of Google Generative AI
-try:
-    import google.generativeai as genai
-    GENAI_AVAILABLE = True
-except ImportError:
-    GENAI_AVAILABLE = False
+GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+KEY_TEST_TIMEOUT = (4, 6)       # Strict 4s connect, 6s read (< 8s typical, never hangs)
+GENERATE_TIMEOUT = (4, 12)      # Strict 4s connect, 12s read for full cover letter generation
+
+
+def _no_retry_session() -> requests.Session:
+    """Create a requests.Session with max_retries=0 so proxy/network errors fail fast."""
+    sess = requests.Session()
+    adapter = HTTPAdapter(max_retries=0)
+    sess.mount("https://", adapter)
+    sess.mount("http://", adapter)
+    return sess
 
 
 def clean_json_response(raw_text: str) -> str:
@@ -24,10 +34,8 @@ def clean_json_response(raw_text: str) -> str:
     Cleans markdown code fences and extraneous whitespace from LLM response.
     Ensures strict JSON parseability.
     """
-    cleaned = raw_text.strip()
-    # Strip markdown code fences if present
+    cleaned = (raw_text or "").strip()
     if cleaned.startswith("```"):
-        # Match ```json ... ``` or ``` ... ```
         pattern = r"^```(?:json)?\s*([\s\S]*?)\s*```$"
         match = re.search(pattern, cleaned, re.IGNORECASE)
         if match:
@@ -35,32 +43,187 @@ def clean_json_response(raw_text: str) -> str:
     return cleaned
 
 
+def _validate_key_shape(clean_key: str) -> Optional[Dict[str, Any]]:
+    """Fast local key-shape check before hitting Google's API."""
+    if not clean_key or "your_gemini_api_key" in clean_key.lower():
+        return {
+            "ok": False,
+            "code": "invalid_key",
+            "message": "Enter a valid Gemini API key from Google AI Studio.",
+        }
+    if any(ch.isspace() for ch in clean_key) or len(clean_key) < 16:
+        return {
+            "ok": False,
+            "code": "invalid_key",
+            "message": "API key looks incomplete or contains spaces. Copy the full key from Google AI Studio.",
+        }
+    # Catch obvious non-Google provider keys (e.g. OpenAI sk-..., Anthropic sk-ant-...)
+    if clean_key.startswith(("sk-", "ghp_", "gho_", "xoxb-", "hw_")):
+        return {
+            "ok": False,
+            "code": "unsupported_key_format",
+            "message": "That looks like a non-Google key. Paste a Google AI Studio Gemini key (AIza... or AQ....).",
+        }
+    return None
+
+
 def test_gemini_api_key(api_key: str) -> Dict[str, Any]:
     """
-    Validate a user-supplied BYOK Gemini API key with a minimal request.
-    Never logs or returns the raw API key.
+    Validate a user-supplied BYOK Gemini API key via a lightweight direct HTTPS REST call
+    (GET /v1beta/models?pageSize=5) with strict timeout=(4, 6) and zero retries.
+    Supports both standard AIza... and newer AQ.... Google AI Studio keys.
+    Never logs, echoes, or persists the raw API key.
     """
+    t0 = time.perf_counter()
     clean_key = (api_key or "").strip()
-    if not clean_key or "your_gemini_api_key" in clean_key.lower() or len(clean_key) < 16:
-        return {"ok": False, "message": "Enter a valid Gemini API key from Google AI Studio."}
-    if not GENAI_AVAILABLE:
-        return {"ok": False, "message": "google-generativeai package is not installed on this server."}
 
-    model_name = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
+    shape_err = _validate_key_shape(clean_key)
+    if shape_err:
+        shape_err["elapsed_ms"] = int((time.perf_counter() - t0) * 1000)
+        return shape_err
+
+    sess = _no_retry_session()
     try:
-        genai.configure(api_key=clean_key)
-        model = genai.GenerativeModel(model_name=model_name)
-        resp = model.generate_content("Reply with OK", generation_config={"max_output_tokens": 8})
-        if resp and getattr(resp, "text", None):
-            return {"ok": True, "message": f"Key verified with {model_name}."}
-        return {"ok": True, "message": "Gemini API key accepted."}
-    except Exception as exc:
-        err = str(exc)
-        if "API_KEY_INVALID" in err or "400" in err or "403" in err:
-            return {"ok": False, "message": "Invalid or unauthorized Gemini API key."}
-        if "429" in err or "quota" in err.lower():
-            return {"ok": False, "message": "Key recognized, but quota or rate limit was exceeded."}
-        return {"ok": False, "message": "Could not verify key right now. Check key permissions or network."}
+        resp = sess.get(
+            f"{GEMINI_API_BASE}/models",
+            params={"pageSize": 5},
+            headers={
+                "x-goog-api-key": clean_key,
+                "Accept": "application/json",
+            },
+            timeout=KEY_TEST_TIMEOUT,
+        )
+        elapsed_ms = int((time.perf_counter() - t0) * 1000)
+
+        if resp.status_code == 200:
+            return {
+                "ok": True,
+                "code": "valid",
+                "http_status": 200,
+                "elapsed_ms": elapsed_ms,
+                "message": f"Gemini API key verified ({elapsed_ms} ms). Ready for AI match analysis.",
+            }
+
+        err_reason = ""
+        err_msg = ""
+        try:
+            err_obj = (resp.json() or {}).get("error") or {}
+            err_msg = str(err_obj.get("message") or "")
+            for det in (err_obj.get("details") or []):
+                if isinstance(det, dict) and det.get("reason"):
+                    err_reason = str(det["reason"])
+                    break
+        except Exception:
+            pass
+
+        if resp.status_code == 429 or "quota" in err_msg.lower() or "RESOURCE_EXHAUSTED" in err_reason:
+            return {
+                "ok": False,
+                "code": "quota_exceeded",
+                "http_status": 429,
+                "elapsed_ms": elapsed_ms,
+                "message": "Key recognized, but Gemini API rate limit or quota was exceeded.",
+            }
+
+        if resp.status_code in (400, 401, 403):
+            if "API_KEY_INVALID" in err_reason or "not valid" in err_msg.lower():
+                return {
+                    "ok": False,
+                    "code": "invalid_key",
+                    "http_status": resp.status_code,
+                    "elapsed_ms": elapsed_ms,
+                    "message": "Invalid Gemini API key. Check your key in Google AI Studio and try again.",
+                }
+            return {
+                "ok": False,
+                "code": "invalid_key",
+                "http_status": resp.status_code,
+                "elapsed_ms": elapsed_ms,
+                "message": "Key was rejected or lacks Generative Language API access in Google AI Studio.",
+            }
+
+        return {
+            "ok": False,
+            "code": "proxy_or_timeout",
+            "http_status": resp.status_code,
+            "elapsed_ms": elapsed_ms,
+            "message": f"Google Gemini returned HTTP {resp.status_code}. Please try again shortly.",
+        }
+
+    except (requests.exceptions.Timeout, requests.exceptions.ProxyError, requests.exceptions.ConnectionError):
+        elapsed_ms = int((time.perf_counter() - t0) * 1000)
+        return {
+            "ok": False,
+            "code": "proxy_or_timeout",
+            "http_status": 504,
+            "elapsed_ms": elapsed_ms,
+            "message": "Timed out or blocked reaching Google Gemini. Built-in Heuristic Mode remains active.",
+        }
+    except Exception:
+        elapsed_ms = int((time.perf_counter() - t0) * 1000)
+        return {
+            "ok": False,
+            "code": "proxy_or_timeout",
+            "http_status": 502,
+            "elapsed_ms": elapsed_ms,
+            "message": "Unexpected network error verifying key. Built-in Heuristic Mode remains active.",
+        }
+    finally:
+        sess.close()
+
+
+def _call_gemini_rest(api_key: str, model_name: str, prompt: str) -> Dict[str, Any]:
+    """
+    Execute a single direct HTTPS REST generateContent request with strict timeout=(4, 12)
+    and zero retries. Falls back once to DEFAULT_GEMINI_MODEL only if the configured model returns 404.
+    """
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {
+            "responseMimeType": "application/json",
+            "temperature": 0.4,
+        },
+    }
+    headers = {
+        "x-goog-api-key": api_key,
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+    }
+
+    sess = _no_retry_session()
+    try:
+        target_model = (model_name or DEFAULT_GEMINI_MODEL).strip()
+        resp = sess.post(
+            f"{GEMINI_API_BASE}/models/{target_model}:generateContent",
+            headers=headers,
+            json=payload,
+            timeout=GENERATE_TIMEOUT,
+        )
+        if resp.status_code == 404 and target_model != DEFAULT_GEMINI_MODEL:
+            resp = sess.post(
+                f"{GEMINI_API_BASE}/models/{DEFAULT_GEMINI_MODEL}:generateContent",
+                headers=headers,
+                json=payload,
+                timeout=GENERATE_TIMEOUT,
+            )
+
+        if resp.status_code != 200:
+            raise RuntimeError(f"Gemini HTTP {resp.status_code}")
+
+        body = resp.json() or {}
+        candidates = body.get("candidates") or []
+        if not candidates:
+            raise ValueError("Gemini returned no candidates.")
+        parts = ((candidates[0].get("content") or {}).get("parts")) or []
+        text_chunks = [str(p.get("text") or "") for p in parts if isinstance(p, dict) and p.get("text")]
+        raw_text = "\n".join(text_chunks).strip()
+        if not raw_text:
+            raise ValueError("Gemini returned an empty text payload.")
+
+        cleaned_json = clean_json_response(raw_text)
+        return json.loads(cleaned_json)
+    finally:
+        sess.close()
 
 
 def analyze_job_and_generate_cover_letter(
@@ -72,35 +235,23 @@ def analyze_job_and_generate_cover_letter(
     api_key: str = ""
 ) -> Dict[str, Any]:
     """
-    Core AI analysis routine (BYOK per user):
+    Core AI analysis routine (BYOK per user, direct HTTPS REST):
     1. Compares master resume against target job description.
     2. Calculates an objective match score (0 - 100).
     3. Categorizes matched vs. missing skills.
     4. Drafts an engaging, tailored 3-paragraph cover letter.
     Uses ONLY the user's supplied BYOK Gemini key; falls back cleanly to
-    HireWire's deterministic heuristic engine when no key is configured.
+    HireWire's deterministic heuristic engine when no key is configured or on timeout/error.
     """
     effective_key = (api_key or "").strip()
-    model_name = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
+    model_name = os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
 
-    is_placeholder = (not effective_key) or ("your_gemini_api_key" in effective_key.lower())
-    if is_placeholder or not GENAI_AVAILABLE:
+    if _validate_key_shape(effective_key) is not None:
         return _fallback_simulation_analysis(
             resume_text, job_title, company_name, job_description, parsed_skills=parsed_skills
         )
 
-    # Configure Gemini API with this user's personal key
-    try:
-        genai.configure(api_key=effective_key)
-        model = genai.GenerativeModel(
-            model_name=model_name,
-            generation_config={
-                "response_mime_type": "application/json",
-                "temperature": 0.4,
-            }
-        )
-
-        prompt = f"""
+    prompt = f"""
 You are an elite Career Strategist, Technical Recruiter, and Executive Hiring Coach.
 Your task is to conduct an objective, granular qualification match between a Candidate's Resume and a Target Job Description, and write a high-impact, tailored Cover Letter.
 
@@ -142,12 +293,9 @@ INSTRUCTIONS:
    }}
 """
 
-        response = model.generate_content(prompt)
-        raw_text = response.text
-        cleaned_json = clean_json_response(raw_text)
-        data = json.loads(cleaned_json)
+    try:
+        data = _call_gemini_rest(effective_key, model_name, prompt)
 
-        # Validate and sanitize fields
         match_score = max(0, min(100, int(data.get("match_score", 70))))
         skills_matched = [str(s).strip() for s in data.get("skills_matched", []) if str(s).strip()]
         skills_missing = [str(s).strip() for s in data.get("skills_missing", []) if str(s).strip()]
@@ -163,15 +311,15 @@ INSTRUCTIONS:
             "skills_missing": skills_missing,
             "key_strengths": key_strengths,
             "cover_letter": cover_letter,
-            "is_mock": False
+            "is_mock": False,
         }
 
     except Exception as e:
-        print(f"[!] Gemini API execution encountered an error: {e.__class__.__name__}")
+        print(f"[!] Gemini REST call fell back to Heuristic Mode ({e.__class__.__name__})")
         fallback = _fallback_simulation_analysis(
             resume_text, job_title, company_name, job_description, parsed_skills=parsed_skills
         )
-        fallback["api_notice"] = "Generated via heuristic mode because the Gemini API call did not complete."
+        fallback["api_notice"] = "Generated via Heuristic Mode because the Gemini API request timed out or failed."
         return fallback
 
 
@@ -222,7 +370,6 @@ def score_resume_match(
     tags_list = [str(t).strip() for t in (extra_tags or []) if str(t).strip()]
     job_corpus = f"{job_title or ''}\n{job_description or ''}\n{' '.join(tags_list)}".lower()
 
-    # Combine standard tech vocabulary with user's indexed/manual resume skills
     pool = list(KNOWN_TECH_KEYWORDS)
     seen_lower = {k.lower() for k in pool}
     for s_clean in parsed_list:
@@ -241,7 +388,6 @@ def score_resume_match(
         elif in_job and not in_resume:
             missing.append(tech)
 
-    # Also check explicit job tags not in pool
     for tag in tags_list:
         if len(tag) < 2 or len(tag) > 28 or tag.lower() in seen_lower:
             continue
@@ -251,7 +397,6 @@ def score_resume_match(
             missing.append(tag)
         seen_lower.add(tag.lower())
 
-    # Check title/role alignment when public card summaries contain few explicit tech tokens
     role_matches = []
     title_lower = (job_title or "").lower()
     for label, variants in ROLE_ALIGNMENT_SIGNALS:
@@ -261,21 +406,17 @@ def score_resume_match(
     total_detected = len(matched) + len(missing)
     if total_detected > 0 and matched:
         ratio = len(matched) / total_detected
-        # Scale smoothly by both overlap ratio and breadth of matched evidence
         breadth_bonus = min(8, len(matched) * 1.5)
         title_bonus = 4 if (any(_keyword_present(m, title_lower) for m in matched[:6]) or role_matches) else 0
         score = int(round(44 + (ratio * 42) + breadth_bonus + title_bonus))
     elif missing:
-        # Job listed requirements, none matched the resume
         role_boost = 8 if role_matches else 0
         score = max(28, 42 - min(12, len(missing) * 3) + role_boost)
     elif role_matches:
-        # Public listing card matched candidate's core engineering track (full stack/backend/AI/SWE)
         matched = role_matches[:2]
         score = 66 if len(role_matches) >= 2 else 60
         missing = ["See Full Listing"]
     else:
-        # Generic description without recognizable technical keywords
         score = 45
         missing = ["Role-Specific Skills"]
 
@@ -295,16 +436,15 @@ def _fallback_simulation_analysis(
 ) -> Dict[str, Any]:
     """
     Intelligent heuristic fallback analyzer.
-    Performs deterministic keyword extraction & synthesis if the API key is not yet set or offline.
+    Performs deterministic keyword extraction & synthesis if no BYOK API key is configured or offline.
     """
     scored = score_resume_match(resume_text, job_title, job_description, parsed_skills=parsed_skills)
     matched = scored["skills_matched"]
     missing = scored["skills_missing"]
     score = scored["match_score"]
 
-    # Extract candidate name if available on line 1
-    first_line = resume_text.strip().split("\n")[0]
-    candidate_name = first_line.split("|")[0].strip() if "|" in first_line else "Alex Mercer"
+    first_line = (resume_text or "").strip().split("\n")[0]
+    candidate_name = first_line.split("|")[0].strip() if "|" in first_line else "HireWire Candidate"
 
     matched_tech_str = ", ".join(matched[:3]) if matched else "Full-Stack Development and Python"
 
@@ -334,5 +474,5 @@ def _fallback_simulation_analysis(
             "End-to-end full-stack development experience"
         ],
         "cover_letter": cover_letter,
-        "is_mock": True
+        "is_mock": True,
     }

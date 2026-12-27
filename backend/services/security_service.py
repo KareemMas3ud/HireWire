@@ -5,6 +5,7 @@ safe key masking, and high-entropy per-user Chrome Extension API tokens.
 """
 
 import base64
+from functools import lru_cache
 import hashlib
 import secrets
 from typing import Optional
@@ -12,8 +13,9 @@ from typing import Optional
 from cryptography.fernet import Fernet, InvalidToken
 
 
+@lru_cache(maxsize=4)
 def _derive_fernet(secret_key: str) -> Fernet:
-    """Derive a deterministic 32-byte URL-safe Fernet key from Flask's SECRET_KEY."""
+    """Derive and cache a deterministic 32-byte URL-safe Fernet key from Flask's SECRET_KEY."""
     seed = (secret_key or "hirewire-dev-fallback-key").encode("utf-8")
     digest = hashlib.sha256(seed).digest()
     return Fernet(base64.urlsafe_b64encode(digest))

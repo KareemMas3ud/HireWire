@@ -62,6 +62,7 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = IS_PRODUCTION or (
     os.getenv("SESSION_COOKIE_SECURE", "").strip().lower() in ("1", "true", "yes")
 )
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 604800  # 7-day static asset caching
 
 # Explicit CORS allowlist for production Vercel site, PythonAnywhere, Chrome Extensions, and localhost
 _ALLOWED_ORIGINS = [
@@ -172,6 +173,13 @@ def _get_public_dashboard_url() -> str:
 @app.before_request
 def ensure_db_and_auth():
     """Ensure DB exists, apply safe additive migrations, and resolve authenticated user."""
+    g.raw_user = None
+    g.user = None
+
+    # Skip DB/session lookups for immutable static files & favicon
+    if request.path.startswith("/static/") or request.path == "/favicon.ico":
+        return
+
     base_dir = os.path.dirname(os.path.abspath(__file__))
     db_file = os.path.join(base_dir, os.getenv("DATABASE_PATH", "jobhunter.db"))
     if not os.path.exists(db_file):
@@ -179,12 +187,8 @@ def ensure_db_and_auth():
         init_db()
     ensure_schema_migrations(get_db())
 
-    g.raw_user = None
-    g.user = None
-
     token = _extract_bearer_token()
     if token:
-        # Strict token auth: never fall back to session if an explicit Authorization header was passed
         raw_user = _fetch_user_raw_by_token(token)
         g.raw_user = raw_user
         g.user = _sanitize_user(raw_user)
@@ -198,6 +202,14 @@ def ensure_db_and_auth():
             g.user = _sanitize_user(raw_user)
         else:
             session.pop("user_id", None)
+
+
+@app.after_request
+def apply_cache_headers(response):
+    """Apply clean long-lived cache headers on static assets to speed up repeat loads."""
+    if request.path.startswith("/static/") or request.path == "/favicon.ico":
+        response.headers.setdefault("Cache-Control", "public, max-age=604800, immutable")
+    return response
 
 
 def login_required(view_func):
@@ -708,18 +720,28 @@ def api_save_ai_key():
 @app.route("/api/account/ai-key/test", methods=["POST"])
 @login_required
 def api_test_ai_key():
-    """Test a provided Gemini key or the current user's stored BYOK key without exposing it."""
+    """
+    Fast direct HTTPS REST test for a provided Gemini key or the user's stored BYOK key.
+    Guaranteed < 10s with zero retries; never logs or exposes the raw key.
+    """
     data = request.get_json(silent=True) or {}
     candidate_key = str(data.get("gemini_api_key") or data.get("api_key") or "").strip()
     key_to_test = candidate_key or get_current_user_gemini_key()
     if not key_to_test:
-        return jsonify({"status": "error", "message": "No Gemini API key provided or saved yet."}), 400
+        return jsonify({
+            "status": "error",
+            "code": "invalid_key",
+            "message": "No Gemini API key provided or saved yet.",
+        }), 400
 
     res = test_gemini_api_key(key_to_test)
+    status_code = 200 if res["ok"] else (429 if res.get("code") == "quota_exceeded" else 400)
     return jsonify({
         "status": "ok" if res["ok"] else "error",
+        "code": res.get("code", "valid" if res["ok"] else "invalid_key"),
         "message": res["message"],
-    }), 200 if res["ok"] else 400
+        "elapsed_ms": res.get("elapsed_ms"),
+    }), status_code
 
 
 @app.route("/api/account/ai-key", methods=["DELETE"])

@@ -12,6 +12,7 @@ plus deterministic Egypt/MENA and Global offline sample catalogs.
 from datetime import datetime, timezone
 import html
 import json
+import os
 import re
 import threading
 import time
@@ -19,6 +20,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import quote_plus, urlsplit, urlunsplit
 
 import requests
+from requests.adapters import HTTPAdapter
 
 try:
     from bs4 import BeautifulSoup
@@ -39,7 +41,28 @@ REMOTIVE_API_URL = "https://remotive.com/api/remote-jobs"
 JOBICY_API_URL = "https://jobicy.com/api/v2/remote-jobs"
 HIMALAYAS_SEARCH_URL = "https://himalayas.app/jobs/api/search"
 ARBEITNOW_API_URL = "https://www.arbeitnow.com/api/job-board-api"
-DEFAULT_TIMEOUT = 7
+DEFAULT_TIMEOUT = (3, 5)  # Strict 3s connect, 5s read — protects single-worker hosts
+
+
+def _http_get(url: str, **kwargs):
+    """Execute a zero-retry GET request with strict connect/read timeouts."""
+    kwargs.setdefault("timeout", DEFAULT_TIMEOUT)
+    sess = requests.Session()
+    adapter = HTTPAdapter(max_retries=0)
+    sess.mount("https://", adapter)
+    sess.mount("http://", adapter)
+    try:
+        return sess.get(url, **kwargs)
+    finally:
+        sess.close()
+
+
+def _is_pythonanywhere_free_proxy() -> bool:
+    """Detect PythonAnywhere Free Tier outbound proxy so blocked hosts are skipped immediately."""
+    proxy_str = f"{os.getenv('https_proxy', '')} {os.getenv('http_proxy', '')}".lower()
+    if "proxy.server" in proxy_str:
+        return True
+    return bool(os.getenv("PYTHONANYWHERE_DOMAIN")) and bool(proxy_str.strip())
 
 # In-memory TTL cache (12 minutes) for raw public feed results — strictly per-query, never per-user
 CACHE_TTL_SECONDS = 720
@@ -596,7 +619,7 @@ def _fetch_linkedin_guest(
     elif work_filter == "hybrid":
         params["f_WT"] = "3"
 
-    resp = requests.get(
+    resp = _http_get(
         LINKEDIN_GUEST_URL,
         params=params,
         headers={
@@ -721,7 +744,7 @@ def _fetch_wuzzuf(
     if work_filter == "cairo" and "cairo" not in wz_query.lower():
         wz_query = f"{wz_query} Cairo"
 
-    resp = requests.get(
+    resp = _http_get(
         WUZZUF_SEARCH_URL,
         params={"q": wz_query, "a": "hpb"},
         headers={
@@ -729,7 +752,7 @@ def _fetch_wuzzuf(
             "Accept": "text/html,application/xhtml+xml",
             "Accept-Language": "en-US,en;q=0.9",
         },
-        timeout=6,
+        timeout=(2.5, 4),
     )
     if resp.status_code != 200:
         raise RuntimeError(f"HTTP {resp.status_code}")
@@ -848,14 +871,14 @@ def _fetch_jobicy(
     if tokens:
         params["tag"] = tokens[0]
 
-    resp = requests.get(JOBICY_API_URL, params=params, headers=headers, timeout=DEFAULT_TIMEOUT)
+    resp = _http_get(JOBICY_API_URL, params=params, headers=headers, timeout=DEFAULT_TIMEOUT)
     if resp.status_code != 200:
         raise RuntimeError(f"HTTP {resp.status_code}")
 
     raw_jobs = (resp.json() or {}).get("jobs") or []
     # Fallback to broad dev feed if narrow tag returned empty
     if not raw_jobs and "tag" in params:
-        resp2 = requests.get(JOBICY_API_URL, params={"count": 20, "industry": "dev"}, headers=headers, timeout=DEFAULT_TIMEOUT)
+        resp2 = _http_get(JOBICY_API_URL, params={"count": 20, "industry": "dev"}, headers=headers, timeout=DEFAULT_TIMEOUT)
         if resp2.ok:
             raw_jobs = (resp2.json() or {}).get("jobs") or []
 
@@ -917,7 +940,7 @@ def _fetch_himalayas(
     """Fetch remote tech roles from Himalayas public search JSON API (no API key required)."""
     tokens = [t.lower() for t in re.split(r"[\s,]+", (keywords or "").strip()) if len(t) >= 2]
     query = " ".join(tokens[:2]) if tokens else "software engineer"
-    resp = requests.get(
+    resp = _http_get(
         HIMALAYAS_SEARCH_URL,
         params={"q": query, "limit": 20},
         headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
@@ -1018,7 +1041,7 @@ def _fetch_remotive(
 
     if tokens:
         try:
-            resp = requests.get(
+            resp = _http_get(
                 REMOTIVE_API_URL,
                 params={"search": tokens[0], "limit": 25},
                 headers=headers,
@@ -1034,7 +1057,7 @@ def _fetch_remotive(
             pass
 
     if len(raw_jobs) < max_items:
-        resp = requests.get(
+        resp = _http_get(
             REMOTIVE_API_URL,
             params={"category": "software-dev", "limit": 25},
             headers=headers,
@@ -1099,7 +1122,7 @@ def _fetch_arbeitnow(
     max_items: int,
 ) -> List[Dict[str, Any]]:
     """Fetch public tech jobs from Arbeitnow public API (no API key required)."""
-    resp = requests.get(
+    resp = _http_get(
         ARBEITNOW_API_URL,
         headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
         timeout=DEFAULT_TIMEOUT,
@@ -1271,16 +1294,30 @@ def _fetch_live_feed_bundle(
             })
             return 0
 
+    pa_free_proxy = _is_pythonanywhere_free_proxy()
+
+    def skip_blocked_source(source_name: str, reason: str):
+        source_diagnostics.append({
+            "source": source_name,
+            "status": "skipped",
+            "count": 0,
+            "detail": reason,
+        })
+
     if clean_region == "egypt":
         per_src = max(8, clean_limit)
         li_hits = run_source(
             "LinkedIn",
             lambda: _fetch_linkedin_guest(clean_keywords, "egypt", clean_work, clean_location, effective_remote_only, per_src),
         )
-        wz_hits = run_source(
-            "Wuzzuf",
-            lambda: _fetch_wuzzuf(clean_keywords, clean_work, clean_location, effective_remote_only, per_src),
-        )
+        if pa_free_proxy:
+            skip_blocked_source("Wuzzuf", "skipped on host outbound proxy (use Wuzzuf quick link)")
+            wz_hits = 0
+        else:
+            wz_hits = run_source(
+                "Wuzzuf",
+                lambda: _fetch_wuzzuf(clean_keywords, clean_work, clean_location, effective_remote_only, per_src),
+            )
         # Supplement with Egypt/EMEA/Worldwide-eligible remote tech APIs if Remote selected OR LinkedIn/Wuzzuf rate-limited
         if clean_work == "remote" or (li_hits + wz_hits) < 4:
             sub_limit = max(6, clean_limit // 2)
@@ -1325,10 +1362,13 @@ def _fetch_live_feed_bundle(
             "LinkedIn",
             lambda: _fetch_linkedin_guest(clean_keywords, "egypt", clean_work, clean_location, effective_remote_only, per_src),
         )
-        run_source(
-            "Wuzzuf",
-            lambda: _fetch_wuzzuf(clean_keywords, clean_work, clean_location, effective_remote_only, per_src),
-        )
+        if pa_free_proxy:
+            skip_blocked_source("Wuzzuf", "skipped on host outbound proxy (use Wuzzuf quick link)")
+        else:
+            run_source(
+                "Wuzzuf",
+                lambda: _fetch_wuzzuf(clean_keywords, clean_work, clean_location, effective_remote_only, per_src),
+            )
         run_source(
             "Remotive",
             lambda: _fetch_remotive(clean_keywords, clean_location, clean_work, effective_remote_only, per_src, egypt_friendly_only=False),

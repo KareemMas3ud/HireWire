@@ -436,10 +436,13 @@
     btnDiscover.disabled = true;
     if (btnForceRefresh) btnForceRefresh.disabled = true;
 
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
     try {
       const response = await fetch('/api/discover/search', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           keywords: keywordsInput.value.trim(),
           region: regionSelect.value,
@@ -506,9 +509,12 @@
       renderSourceFilterBar();
       renderJobCards();
     } catch (err) {
-      errorMsg.textContent = err.message || 'Unable to fetch discovered roles.';
+      errorMsg.textContent = (err && err.name === 'AbortError')
+        ? 'Live feed search timed out. Retry or load the built-in sample catalog.'
+        : (err.message || 'Unable to fetch discovered roles.');
       errorBox.classList.remove('hidden');
     } finally {
+      clearTimeout(timer);
       loadingGrid.classList.add('hidden');
       btnDiscover.disabled = false;
       if (btnForceRefresh) btnForceRefresh.disabled = false;

@@ -253,7 +253,7 @@
           <input
             id="byok-gemini-input"
             type="password"
-            placeholder="AIzaSy..."
+            placeholder="AIzaSy... or AQ...."
             autocomplete="off"
             class="w-full hw-inset rounded-lg px-3.5 py-2 text-xs font-mono text-white placeholder-slate-500 focus:border-indigo-500 transition"
           />
@@ -432,59 +432,93 @@
       }
     }
 
+    async function safeJsonFetch(url, options = {}, timeoutMs = 12000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { ...options, signal: controller.signal });
+        const raw = await res.text();
+        let data = {};
+        try {
+          data = raw ? JSON.parse(raw) : {};
+        } catch (_) {
+          data = { error: `Unexpected response (HTTP ${res.status})` };
+        }
+        return { res, data };
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          throw new Error('Request timed out after 12s. Heuristic Mode remains active.');
+        }
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     async function saveByokKey() {
       const input = document.getElementById('byok-gemini-input');
+      const btn = document.getElementById('btn-save-key');
       const key = (input?.value || '').trim();
       if (!key) {
         showByokFeedback('Paste your Gemini API key first.', true);
         return;
       }
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
       try {
-        const res = await fetch('/api/account/ai-key', {
+        const { res, data } = await safeJsonFetch('/api/account/ai-key', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
           body: JSON.stringify({ gemini_api_key: key })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Could not save key');
+        }, 12000);
+        if (!res.ok) throw new Error(data.error || data.message || 'Could not save key');
         input.value = '';
         syncAiModeUi(true, data.masked_key);
         showByokFeedback(data.message || 'Key saved.');
       } catch (err) {
         showByokFeedback(err.message, true);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Save key'; }
       }
     }
 
     async function testByokKey() {
       const input = document.getElementById('byok-gemini-input');
+      const btn = document.getElementById('btn-test-key');
       const key = (input?.value || '').trim();
-      showByokFeedback('Testing key against Google Gemini...');
+      if (btn) { btn.disabled = true; btn.textContent = 'Testing...'; }
+      showByokFeedback('Checking key with Google Gemini (max 10s)...');
       try {
-        const res = await fetch('/api/account/ai-key/test', {
+        const { res, data } = await safeJsonFetch('/api/account/ai-key/test', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
           body: JSON.stringify({ gemini_api_key: key })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.message || data.error || 'Key verification failed');
+        }, 12000);
+        if (!res.ok || data.status !== 'ok') {
+          throw new Error(data.message || data.error || 'Key verification failed');
+        }
         showByokFeedback(data.message || 'Gemini key verified!');
       } catch (err) {
         showByokFeedback(err.message, true);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Test key'; }
       }
     }
 
     async function clearByokKey() {
+      const btn = document.getElementById('btn-clear-key');
+      if (btn) { btn.disabled = true; btn.textContent = 'Clearing...'; }
       try {
-        const res = await fetch('/api/account/ai-key', {
+        const { res, data } = await safeJsonFetch('/api/account/ai-key', {
           method: 'DELETE',
           headers: { 'Accept': 'application/json' }
-        });
-        const data = await res.json();
+        }, 12000);
         if (!res.ok) throw new Error(data.error || 'Could not clear key');
         syncAiModeUi(false, null);
         showByokFeedback(data.message || 'Key cleared. Heuristic Mode active.');
       } catch (err) {
         showByokFeedback(err.message, true);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Clear key'; }
       }
     }
 
